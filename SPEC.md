@@ -1,24 +1,46 @@
-# tensor-struct — Starter Specification
+# tensor-struct — Specification (v2)
 
 ## Overview
-`tensor-struct` is a climate-adaptive building intelligence platform for physics-based thermal simulation and budget-aware passive-cooling optimization, tailored to South Asian / Bangladesh urban and peri-urban building stock.
+`tensor-struct` is a climate-adaptive building intelligence platform for physics-based thermal simulation and budget-aware passive-cooling optimization for South Asian / Bangladesh building stock.
 
-## Supported Archetypes (Phase 1)
-- `apartment`
-- `classroom`
-- `office`
-- `commercial`
+## Supported Archetypes
+- `apartment`, `classroom`, `office`, `commercial`
 
-## Units & Uncertainty Policy
-1. **Explicit Units**: All physical, geometric, thermal, and financial fields carry explicit unit suffixes:
+## Units, Cost Ranges & Provenance Conventions
+1. **Explicit Unit Suffixes**:
    - Area: `_m2`
-   - Thermal transmittance (U-value): `_w_m2k`
-   - Currency (Bangladeshi Taka): `_bdt`
+   - U-value: `_w_m2k`
    - Angles / coordinates: `_deg`
-   - Ratios / percentages: `_pct`
-   - Temperature: `_c`
-2. **Uncertainty Metadata**: Core domain schemas and DB records carry `confidence_score` (`0.0–1.0`), optional `uncertainty_pct`, `assumptions`, and `data_source`.
+   - Absolute temperature: `_degc`
+   - Temperature deltas / degree-days: `_k_delta`
+   - Percentages (`0.0–100.0`): `_pct`
+   - Unitless ratios (`0.0–1.0`): `_frac` (e.g., `albedo_frac`, `solar_reflectance_frac`)
+   - Currency (BDT): `_bdt`
+2. **Cost Ranges (`CostRangeBDT`)**:
+   - `min_bdt <= likely_bdt <= max_bdt` (all `>= 0`) with provenance (`source`, `updated_date`, `region`, `price_basis`).
+3. **Uncertainty Metadata (`UncertaintyMetadata`)**:
+   - `confidence_score` (`0.0–1.0`), optional `uncertainty_pct` (`0.0–100.0`), `assumptions`, `data_source`.
+   - Material catalog (`data/material_catalog.v1.json`) tracks `version`, `currency`, `updated_date`, `source`, and `confidence_score`.
 
-## Architecture (Phased)
-- **Phase 1 (Current)**: Repo scaffold, Docker Compose (PostGIS + Redis), Pydantic v2 domain schemas + unit helpers, versioned BDT material & passive-cooling catalog (`data/material_catalog.v1.json`), SQLAlchemy/GeoAlchemy2 models + Alembic setup, and unit tests.
-- **Phase 2+ (Planned)**: Physics-based RC / EnergyPlus-surrogate thermal simulation in `engines/`, budget-constrained passive-cooling optimizer, API endpoints, and interactive Next.js frontend.
+## Architecture & Engine Boundary
+- `engines/` MUST remain pure physics/optimization logic with zero imports from `backend/`, `frontend/`, web, or DB layers.
+- **Model Roles**:
+  - **RC Thermal Network (Production)**: Fast, deterministic hourly/sub-hourly RC solver used for production simulation and final candidate evaluation.
+  - **EnergyPlus (Reference)**: High-fidelity offline benchmark used to calibrate and validate RC archetype parameters.
+  - **Surrogate (Pre-filter + Physics Re-check)**: Learned/regression surrogate used only to prune large intervention search spaces; top candidates MUST be re-evaluated by the RC production engine before returning results.
+
+## v2 Phases & Validation Gates
+- **Phase 1 — Foundation & Contracts (Current)**: Repo scaffold, Pydantic v2 schemas, unit helpers, versioned BDT catalog, SQLAlchemy/GeoAlchemy2 models + Alembic, and unit tests.
+  - *Gate*: `pytest -q` passes; `engines/` has zero `backend/`/`frontend/`/DB imports; all v2 unit/cost/provenance conventions enforced.
+- **Phase 2 — RC Physics Engine & Calibration**: Implement RC thermal solver in `engines/`, weather/climate ingestion, and archetype baseline calibration against EnergyPlus reference cases.
+  - *Gate*: RC peak indoor temp & cooling load within agreed tolerance vs. EnergyPlus reference benchmarks; unit/physics invariant tests pass.
+- **Phase 3 — Budget-Aware Optimizer & API**: Implement passive-cooling optimizer (surrogate pre-filter + RC physics re-check) and FastAPI endpoints backed by PostGIS/Alembic.
+  - *Gate*: Optimizer respects `budget_bdt` (`likely_bdt`/`max_bdt` bounds), returns `CostRangeBDT` + `UncertaintyMetadata`, and passes end-to-end API tests.
+- **Phase 4 — Frontend & Decision UI**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
+  - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
+
+## Open ADRs
+- **ADR-001 (RC Calibration Tolerance)**: Define acceptable RMSE / peak-temp `_k_delta` error bounds between RC production solver and EnergyPlus reference runs per archetype.
+- **ADR-002 (Budget Constraint Basis)**: Decide whether hard optimization budget caps apply to `likely_bdt` (with `max_bdt` warning) or strictly `max_bdt`.
+- **ADR-003 (Surrogate Fallback & Confidence)**: Define confidence-score penalty and fallback rules when surrogate predictions diverge from RC physics re-check.
+- **ADR-004 (Regional Cost Indexing)**: Formalize fallback hierarchy when a material lacks a city-specific `regional_cost_per_m2` entry (use `national_baseline` vs. regional multiplier).
