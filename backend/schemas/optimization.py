@@ -1,0 +1,30 @@
+from pydantic import BaseModel, Field
+
+from .common import UncertaintyMetadata
+
+
+class OptimizationRequestSchema(BaseModel):
+    building_id: str = Field(..., min_length=1)
+    budget_bdt: float = Field(..., gt=0.0)
+    target_cooling_reduction_pct: float | None = Field(default=None, ge=0.0, le=100.0)
+    max_payback_years: float | None = Field(default=None, gt=0.0)
+    allowed_intervention_codes: list[str] | None = None
+    uncertainty: UncertaintyMetadata
+
+
+class SelectedInterventionSchema(BaseModel):
+    code: str
+    applied_area_m2: float = Field(..., gt=0.0)
+    estimated_cost_bdt: float = Field(..., ge=0.0)
+    cooling_reduction_pct: float = Field(..., ge=0.0, le=100.0)
+
+
+class OptimizationResultSchema(BaseModel):
+    building_id: str
+    budget_bdt: float = Field(..., gt=0.0)
+    total_cost_bdt: float = Field(..., ge=0.0)
+    remaining_budget_bdt: float = Field(..., ge=0.0)
+    projected_cooling_reduction_pct: float = Field(..., ge=0.0, le=100.0)
+    projected_peak_temp_drop_c: float = Field(..., ge=0.0)
+    selected_interventions: list[SelectedInterventionSchema] = Field(default_factory=list)
+    uncertainty: UncertaintyMetadata
