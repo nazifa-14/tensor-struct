@@ -36,11 +36,15 @@
   - Pure `engines/climate/` (EPW parser with explicit missing-data flags + `WeatherProvenance` SHA256, `WeatherCache` local filesystem cache, `pvlib` solar position & POA irradiance, delta scenario morphing tagged `scenario_not_forecast`) and `engines/site/` (obstruction/overhang shading exposure, microclimate/ventilation flags for temp/humidity/AQI/noise).
   - Thin `backend/services/climate_service.py` + Phase 2 Pydantic schemas.
   - *Gate*: Dhaka sample tests pass for EPW missingness, SHA256 cache, `pvlib` solar/shading, scenario tagging, and ventilation flags; `engines/` import boundary test passes.
-- **Phase 3 — RC Physics Engine & Calibration (Next)**: Implement RC thermal solver in `engines/` and calibrate archetypes against EnergyPlus reference cases.
+- **Phase 3 — Building Model & Geometry (Complete)**:
+  - Pure `engines/geometry/` contracts (`GeometryProposal` vs. `ConfirmedBuildingGeometry` confirmation gate), closed-polygon & opening validators, zone/building area/volume/WWR (`_frac` and `_pct`), symmetric thermal adjacency graph (`shared_wall`, `shared_floor_ceiling`), and wall/roof/opening exposure classification (`exposed_exterior`, `shaded_exterior`, `adiabatic_interior`) integrated with `engines/site/`.
+  - Thin `backend/services/geometry_service.py` + Phase 3 schemas (`confidence_score`, `assumptions`, `limitations`).
+  - *Gate*: Property/unit tests pass for closed polygons, area/volume consistency, adjacency symmetry, WWR, confirmation gate, and `engines/` boundary.
+- **Phase 4 — RC Physics Engine & Calibration (Next)**: Implement RC thermal solver in `engines/` and calibrate archetypes against EnergyPlus reference cases.
   - *Gate*: RC peak indoor temp & cooling load within agreed tolerance vs. EnergyPlus reference benchmarks; unit/physics invariant tests pass.
-- **Phase 3 — Budget-Aware Optimizer & API**: Implement passive-cooling optimizer (surrogate pre-filter + RC physics re-check) and FastAPI endpoints backed by PostGIS/Alembic.
+- **Phase 5 — Budget-Aware Optimizer & API**: Implement passive-cooling optimizer (surrogate pre-filter + RC physics re-check) and FastAPI endpoints backed by PostGIS/Alembic.
   - *Gate*: Optimizer respects `budget_bdt` (`likely_bdt`/`max_bdt` bounds), returns `CostRangeBDT` + `UncertaintyMetadata`, and passes end-to-end API tests.
-- **Phase 4 — Frontend & Decision UI**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
+- **Phase 6 — Frontend & Decision UI**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
   - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
 
 ## Open ADRs
