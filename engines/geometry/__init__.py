@@ -6,6 +6,14 @@ from .contracts import (
     Polygon2D,
     ZoneGeometrySpec,
 )
+from .graph import (
+    BuildingGeometryMetrics,
+    ThermalAdjacencyEdge,
+    ZoneMetrics,
+    build_thermal_adjacency_graph,
+    compute_building_geometry_metrics,
+    compute_zone_metrics,
+)
 from .validators import (
     confirm_building_geometry,
     polygon_area_m2,
@@ -16,12 +24,18 @@ from .validators import (
 )
 
 __all__ = [
+    "BuildingGeometryMetrics",
     "ConfirmedBuildingGeometry",
     "GeometryProposal",
     "OpeningSpec",
     "Point2D",
     "Polygon2D",
+    "ThermalAdjacencyEdge",
     "ZoneGeometrySpec",
+    "ZoneMetrics",
+    "build_thermal_adjacency_graph",
+    "compute_building_geometry_metrics",
+    "compute_zone_metrics",
     "confirm_building_geometry",
     "polygon_area_m2",
     "polygon_edge_lengths_m",
