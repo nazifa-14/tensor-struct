@@ -5,6 +5,7 @@ from backend.schemas.units import (
     bdt_to_usd,
     celsius_to_kelvin,
     deg_to_rad,
+    degc_delta_to_k_delta,
     fraction_to_pct,
     kelvin_to_celsius,
     pct_to_fraction,
@@ -27,6 +28,7 @@ def test_area_conversions():
 def test_temperature_conversions():
     assert math.isclose(celsius_to_kelvin(25.0), 298.15)
     assert math.isclose(kelvin_to_celsius(298.15), 25.0)
+    assert math.isclose(degc_delta_to_k_delta(2.5), 2.5)
     with pytest.raises(ValueError):
         celsius_to_kelvin(-300.0)
     with pytest.raises(ValueError):

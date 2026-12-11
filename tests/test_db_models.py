@@ -17,7 +17,20 @@ def test_geometry_columns_and_srid():
     assert climate_geom.srid == 4326
 
 
-def test_model_instantiation_and_relationships():
+def test_v2_columns_and_relationships():
+    climate_cols = set(ClimateProfile.__table__.c.keys())
+    assert {"design_dry_bulb_degc", "design_wet_bulb_degc", "annual_cooling_degree_days_k_delta"}.issubset(
+        climate_cols
+    )
+    intervention_cols = set(Intervention.__table__.c.keys())
+    assert {
+        "cost_per_m2_min_bdt",
+        "cost_per_m2_likely_bdt",
+        "cost_per_m2_max_bdt",
+        "solar_reflectance_frac",
+        "cost_provenance",
+    }.issubset(intervention_cols)
+
     bldg = Building(
         name="Uttara School",
         archetype="classroom",
@@ -43,10 +56,12 @@ def test_model_instantiation_and_relationships():
     bldg.zones.append(zone)
     run = OptimizationRun(
         budget_bdt=200000.0,
-        total_cost_bdt=96000.0,
+        total_cost_min_bdt=85000.0,
+        total_cost_likely_bdt=96000.0,
+        total_cost_max_bdt=110000.0,
         projected_cooling_reduction_pct=19.5,
-        projected_peak_temp_drop_c=2.1,
-        selected_interventions=[{"code": "COOL_ROOF", "cost_bdt": 96000.0}],
+        projected_peak_temp_drop_k_delta=2.1,
+        selected_interventions=[{"code": "COOL_ROOF", "likely_bdt": 96000.0}],
         confidence_score=0.78,
         uncertainty_metadata={},
     )
@@ -55,4 +70,3 @@ def test_model_instantiation_and_relationships():
     assert len(bldg.zones) == 1
     assert bldg.zones[0].building is bldg
     assert len(bldg.optimization_runs) == 1
-    assert Intervention.__tablename__ == "interventions"

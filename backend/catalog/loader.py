@@ -5,7 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, model_validator
 
-from backend.schemas.common import Archetype
+from backend.schemas.common import Archetype, CostRangeBDT
 
 DEFAULT_CATALOG_PATH = Path(__file__).resolve().parents[2] / "data" / "material_catalog.v1.json"
 
@@ -17,22 +17,15 @@ class MaterialCatalogEntry(BaseModel):
     applicable_surfaces: list[Literal["roof", "wall", "window"]] = Field(..., min_length=1)
     applicable_archetypes: list[Archetype] = Field(..., min_length=1)
     u_value_w_m2k: float = Field(..., gt=0.0)
-    albedo: float = Field(..., ge=0.0, le=1.0)
+    albedo_frac: float = Field(..., ge=0.0, le=1.0)
     thickness_mm: float = Field(..., gt=0.0)
-    base_cost_bdt_per_m2: float = Field(..., ge=0.0)
-    regional_cost_bdt_per_m2: dict[str, float] = Field(default_factory=dict)
+    base_cost_per_m2: CostRangeBDT
+    regional_cost_per_m2: dict[str, CostRangeBDT] = Field(default_factory=dict)
     source: str = Field(..., min_length=1)
     updated_date: date
     confidence_score: float = Field(..., ge=0.0, le=1.0)
     uncertainty_pct: float | None = Field(default=None, ge=0.0, le=100.0)
     assumptions: list[str] = Field(default_factory=list)
-
-    @model_validator(mode="after")
-    def _validate_regional_costs(self) -> "MaterialCatalogEntry":
-        for region, cost in self.regional_cost_bdt_per_m2.items():
-            if cost < 0:
-                raise ValueError(f"Negative regional cost for {region}: {cost}")
-        return self
 
 
 class MaterialCatalog(BaseModel):

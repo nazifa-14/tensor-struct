@@ -10,14 +10,54 @@
       "applicable_surfaces": ["roof"],
       "applicable_archetypes": ["apartment", "classroom", "office", "commercial"],
       "u_value_w_m2k": 2.1,
-      "albedo": 0.82,
+      "albedo_frac": 0.82,
       "thickness_mm": 1.5,
-      "base_cost_bdt_per_m2": 320.0,
-      "regional_cost_bdt_per_m2": {
-        "dhaka": 320.0,
-        "chattogram": 340.0,
-        "rajshahi": 310.0,
-        "sylhet": 350.0
+      "base_cost_per_m2": {
+        "min_bdt": 280.0,
+        "likely_bdt": 320.0,
+        "max_bdt": 370.0,
+        "source": "PWD Bangladesh Schedule of Rates 2025 + vendor quotes",
+        "updated_date": "2026-11-15",
+        "region": "national_baseline",
+        "price_basis": "per_m2_installed"
+      },
+      "regional_cost_per_m2": {
+        "dhaka": {
+          "min_bdt": 285.0,
+          "likely_bdt": 320.0,
+          "max_bdt": 365.0,
+          "source": "Dhaka contractor quotes 2026",
+          "updated_date": "2026-11-15",
+          "region": "dhaka",
+          "price_basis": "per_m2_installed"
+        },
+        "chattogram": {
+          "min_bdt": 300.0,
+          "likely_bdt": 340.0,
+          "max_bdt": 390.0,
+          "source": "Chattogram vendor survey 2026",
+          "updated_date": "2026-11-15",
+          "region": "chattogram",
+          "price_basis": "per_m2_installed"
+        },
+        "rajshahi": {
+          "min_bdt": 270.0,
+          "likely_bdt": 310.0,
+          "max_bdt": 355.0,
+          "source": "Rajshahi contractor quotes 2026",
+          "updated_date": "2026-11-15",
+          "region": "rajshahi",
+          "price_basis": "per_m2_installed"
+        },
+        "sylhet": {
+          "min_bdt": 310.0,
+          "likely_bdt": 350.0,
+          "max_bdt": 400.0,
+          "source": "Sylhet vendor survey 2026",
+          "updated_date": "2026-11-15",
+          "region": "sylhet",
+          "price_basis": "per_m2_installed"
+        }
       },
       "source": "PWD Bangladesh Schedule of Rates 2025 + vendor quotes",
       "updated_date": "2026-11-15",
@@ -32,14 +72,36 @@
       "applicable_surfaces": ["roof"],
       "applicable_archetypes": ["apartment", "classroom", "office", "commercial"],
       "u_value_w_m2k": 0.58,
-      "albedo": 0.35,
+      "albedo_frac": 0.35,
       "thickness_mm": 50.0,
-      "base_cost_bdt_per_m2": 1150.0,
-      "regional_cost_bdt_per_m2": {
-        "dhaka": 1150.0,
-        "chattogram": 1200.0,
-        "rajshahi": 1220.0,
-        "sylhet": 1250.0
+      "base_cost_per_m2": {
+        "min_bdt": 1000.0,
+        "likely_bdt": 1150.0,
+        "max_bdt": 1350.0,
+        "source": "BNBC 2020 Thermal Envelope Reference & local supplier survey",
+        "updated_date": "2026-11-20",
+        "region": "national_baseline",
+        "price_basis": "per_m2_installed"
+      },
+      "regional_cost_per_m2": {
+        "dhaka": {
+          "min_bdt": 1000.0,
+          "likely_bdt": 1150.0,
+          "max_bdt": 1320.0,
+          "source": "Dhaka supplier survey 2026",
+          "updated_date": "2026-11-20",
+          "region": "dhaka",
+          "price_basis": "per_m2_installed"
+        },
+        "chattogram": {
+          "min_bdt": 1050.0,
+          "likely_bdt": 1200.0,
+          "max_bdt": 1380.0,
+          "source": "Chattogram supplier survey 2026",
+          "updated_date": "2026-11-20",
+          "region": "chattogram",
+          "price_basis": "per_m2_installed"
+        }
       },
       "source": "BNBC 2020 Thermal Envelope Reference & local supplier survey",
       "updated_date": "2026-11-20",
@@ -54,14 +116,36 @@
       "applicable_surfaces": ["roof"],
       "applicable_archetypes": ["apartment", "classroom"],
       "u_value_w_m2k": 1.35,
-      "albedo": 0.62,
+      "albedo_frac": 0.62,
       "thickness_mm": 38.0,
-      "base_cost_bdt_per_m2": 680.0,
-      "regional_cost_bdt_per_m2": {
-        "dhaka": 680.0,
-        "chattogram": 710.0,
-        "rajshahi": 620.0,
-        "sylhet": 700.0
+      "base_cost_per_m2": {
+        "min_bdt": 580.0,
+        "likely_bdt": 680.0,
+        "max_bdt": 800.0,
+        "source": "HBRI Bangladesh Vernacular Cooling Study",
+        "updated_date": "2026-10-30",
+        "region": "national_baseline",
+        "price_basis": "per_m2_installed"
+      },
+      "regional_cost_per_m2": {
+        "dhaka": {
+          "min_bdt": 590.0,
+          "likely_bdt": 680.0,
+          "max_bdt": 790.0,
+          "source": "HBRI Dhaka pilot",
+          "updated_date": "2026-10-30",
+          "region": "dhaka",
+          "price_basis": "per_m2_installed"
+        },
+        "rajshahi": {
+          "min_bdt": 540.0,
+          "likely_bdt": 620.0,
+          "max_bdt": 720.0,
+          "source": "HBRI Rajshahi pilot",
+          "updated_date": "2026-10-30",
+          "region": "rajshahi",
+          "price_basis": "per_m2_installed"
+        }
       },
       "source": "HBRI Bangladesh Vernacular Cooling Study",
       "updated_date": "2026-10-30",
@@ -76,14 +160,36 @@
       "applicable_surfaces": ["window", "wall"],
       "applicable_archetypes": ["apartment", "classroom", "office"],
       "u_value_w_m2k": 2.8,
-      "albedo": 0.45,
+      "albedo_frac": 0.45,
       "thickness_mm": 25.0,
-      "base_cost_bdt_per_m2": 540.0,
-      "regional_cost_bdt_per_m2": {
-        "dhaka": 540.0,
-        "chattogram": 520.0,
-        "rajshahi": 500.0,
-        "sylhet": 490.0
+      "base_cost_per_m2": {
+        "min_bdt": 450.0,
+        "likely_bdt": 540.0,
+        "max_bdt": 650.0,
+        "source": "HBRI & NGO school retrofit pilot costs",
+        "updated_date": "2026-11-10",
+        "region": "national_baseline",
+        "price_basis": "per_m2_installed"
+      },
+      "regional_cost_per_m2": {
+        "dhaka": {
+          "min_bdt": 460.0,
+          "likely_bdt": 540.0,
+          "max_bdt": 640.0,
+          "source": "NGO school retrofit Dhaka",
+          "updated_date": "2026-11-10",
+          "region": "dhaka",
+          "price_basis": "per_m2_installed"
+        },
+        "sylhet": {
+          "min_bdt": 410.0,
+          "likely_bdt": 490.0,
+          "max_bdt": 580.0,
+          "source": "NGO school retrofit Sylhet",
+          "updated_date": "2026-11-10",
+          "region": "sylhet",
+          "price_basis": "per_m2_installed"
+        }
       },
       "source": "HBRI & NGO school retrofit pilot costs",
       "updated_date": "2026-11-10",
@@ -98,14 +204,27 @@
       "applicable_surfaces": ["window"],
       "applicable_archetypes": ["office", "commercial", "apartment"],
       "u_value_w_m2k": 3.6,
-      "albedo": 0.42,
+      "albedo_frac": 0.42,
       "thickness_mm": 0.2,
-      "base_cost_bdt_per_m2": 890.0,
-      "regional_cost_bdt_per_m2": {
-        "dhaka": 890.0,
-        "chattogram": 930.0,
-        "rajshahi": 960.0,
-        "sylhet": 950.0
+      "base_cost_per_m2": {
+        "min_bdt": 780.0,
+        "likely_bdt": 890.0,
+        "max_bdt": 1050.0,
+        "source": "Dhaka commercial glazing contractor quotes 2026",
+        "updated_date": "2026-11-25",
+        "region": "national_baseline",
+        "price_basis": "per_m2_installed"
+      },
+      "regional_cost_per_m2": {
+        "dhaka": {
+          "min_bdt": 780.0,
+          "likely_bdt": 890.0,
+          "max_bdt": 1040.0,
+          "source": "Dhaka commercial glazing contractor quotes 2026",
+          "updated_date": "2026-11-25",
+          "region": "dhaka",
+          "price_basis": "per_m2_installed"
+        }
       },
       "source": "Dhaka commercial glazing contractor quotes 2026",
       "updated_date": "2026-11-25",
@@ -120,14 +239,36 @@
       "applicable_surfaces": ["wall"],
       "applicable_archetypes": ["apartment", "classroom", "office", "commercial"],
       "u_value_w_m2k": 1.45,
-      "albedo": 0.55,
+      "albedo_frac": 0.55,
       "thickness_mm": 75.0,
-      "base_cost_bdt_per_m2": 980.0,
-      "regional_cost_bdt_per_m2": {
-        "dhaka": 980.0,
-        "chattogram": 1020.0,
-        "rajshahi": 910.0,
-        "sylhet": 1010.0
+      "base_cost_per_m2": {
+        "min_bdt": 850.0,
+        "likely_bdt": 980.0,
+        "max_bdt": 1150.0,
+        "source": "BUET / HBRI masonry thermal performance dataset",
+        "updated_date": "2026-11-05",
+        "region": "national_baseline",
+        "price_basis": "per_m2_installed"
+      },
+      "regional_cost_per_m2": {
+        "dhaka": {
+          "min_bdt": 860.0,
+          "likely_bdt": 980.0,
+          "max_bdt": 1140.0,
+          "source": "BUET / HBRI Dhaka rates",
+          "updated_date": "2026-11-05",
+          "region": "dhaka",
+          "price_basis": "per_m2_installed"
+        },
+        "rajshahi": {
+          "min_bdt": 800.0,
+          "likely_bdt": 910.0,
+          "max_bdt": 1060.0,
+          "source": "BUET / HBRI Rajshahi rates",
+          "updated_date": "2026-11-05",
+          "region": "rajshahi",
+          "price_basis": "per_m2_installed"
+        }
       },
       "source": "BUET / HBRI masonry thermal performance dataset",
       "updated_date": "2026-11-05",

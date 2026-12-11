@@ -24,11 +24,11 @@ def sqft_to_sqm(area_ft2: float) -> float:
     return area_ft2 * SQM_PER_SQFT
 
 
-def celsius_to_kelvin(temp_c: float) -> float:
-    _require_finite(temp_c, "temp_c")
-    if temp_c < -KELVIN_OFFSET:
-        raise ValueError("temp_c cannot be below absolute zero")
-    return temp_c + KELVIN_OFFSET
+def celsius_to_kelvin(temp_degc: float) -> float:
+    _require_finite(temp_degc, "temp_degc")
+    if temp_degc < -KELVIN_OFFSET:
+        raise ValueError("temp_degc cannot be below absolute zero")
+    return temp_degc + KELVIN_OFFSET
 
 
 def kelvin_to_celsius(temp_k: float) -> float:
@@ -36,6 +36,10 @@ def kelvin_to_celsius(temp_k: float) -> float:
     if temp_k < 0:
         raise ValueError("temp_k must be non-negative")
     return temp_k - KELVIN_OFFSET
+
+
+def degc_delta_to_k_delta(delta_degc: float) -> float:
+    return _require_finite(delta_degc, "delta_degc")
 
 
 def u_value_to_r_value(u_value_w_m2k: float) -> float:
@@ -89,8 +93,8 @@ def pct_to_fraction(value_pct: float) -> float:
     return value_pct / 100.0
 
 
-def fraction_to_pct(fraction: float) -> float:
-    _require_finite(fraction, "fraction")
-    if not 0.0 <= fraction <= 1.0:
-        raise ValueError("fraction must be between 0 and 1")
-    return fraction * 100.0
+def fraction_to_pct(value_frac: float) -> float:
+    _require_finite(value_frac, "value_frac")
+    if not 0.0 <= value_frac <= 1.0:
+        raise ValueError("value_frac must be between 0 and 1")
+    return value_frac * 100.0

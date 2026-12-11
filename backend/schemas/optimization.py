@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field
 
-from .common import UncertaintyMetadata
+from .common import CostRangeBDT, UncertaintyMetadata
 
 
 class OptimizationRequestSchema(BaseModel):
@@ -15,16 +15,16 @@ class OptimizationRequestSchema(BaseModel):
 class SelectedInterventionSchema(BaseModel):
     code: str
     applied_area_m2: float = Field(..., gt=0.0)
-    estimated_cost_bdt: float = Field(..., ge=0.0)
+    cost_range_bdt: CostRangeBDT
     cooling_reduction_pct: float = Field(..., ge=0.0, le=100.0)
 
 
 class OptimizationResultSchema(BaseModel):
     building_id: str
     budget_bdt: float = Field(..., gt=0.0)
-    total_cost_bdt: float = Field(..., ge=0.0)
-    remaining_budget_bdt: float = Field(..., ge=0.0)
+    total_cost_range_bdt: CostRangeBDT
+    remaining_likely_budget_bdt: float = Field(..., ge=0.0)
     projected_cooling_reduction_pct: float = Field(..., ge=0.0, le=100.0)
-    projected_peak_temp_drop_c: float = Field(..., ge=0.0)
+    projected_peak_temp_drop_k_delta: float = Field(..., ge=0.0)
     selected_interventions: list[SelectedInterventionSchema] = Field(default_factory=list)
     uncertainty: UncertaintyMetadata
