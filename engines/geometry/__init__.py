@@ -6,6 +6,7 @@ from .contracts import (
     Polygon2D,
     ZoneGeometrySpec,
 )
+from .exposure import ClassifiedSurface, ExposureClass, classify_building_exposures
 from .graph import (
     BuildingGeometryMetrics,
     ThermalAdjacencyEdge,
@@ -25,7 +26,9 @@ from .validators import (
 
 __all__ = [
     "BuildingGeometryMetrics",
+    "ClassifiedSurface",
     "ConfirmedBuildingGeometry",
+    "ExposureClass",
     "GeometryProposal",
     "OpeningSpec",
     "Point2D",
@@ -34,6 +37,7 @@ __all__ = [
     "ZoneGeometrySpec",
     "ZoneMetrics",
     "build_thermal_adjacency_graph",
+    "classify_building_exposures",
     "compute_building_geometry_metrics",
     "compute_zone_metrics",
     "confirm_building_geometry",
