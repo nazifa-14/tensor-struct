@@ -1,5 +1,12 @@
 from .building import BuildingSchema, ZoneSchema
-from .climate import ClimateProfileSchema
+from .climate import (
+    ClimateProfileSchema,
+    ScenarioMorphSummarySchema,
+    SolarExposureSchema,
+    VentilationAssessmentSchema,
+    VentilationContextSchema,
+    WeatherProvenanceSchema,
+)
 from .common import Archetype, CostRangeBDT, UncertaintyMetadata
 from .intervention import InterventionSchema
 from .optimization import (
@@ -16,7 +23,12 @@ __all__ = [
     "InterventionSchema",
     "OptimizationRequestSchema",
     "OptimizationResultSchema",
+    "ScenarioMorphSummarySchema",
     "SelectedInterventionSchema",
+    "SolarExposureSchema",
     "UncertaintyMetadata",
+    "VentilationAssessmentSchema",
+    "VentilationContextSchema",
+    "WeatherProvenanceSchema",
     "ZoneSchema",
 ]
