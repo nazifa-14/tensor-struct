@@ -30,9 +30,13 @@
   - **Surrogate (Pre-filter + Physics Re-check)**: Learned/regression surrogate used only to prune large intervention search spaces; top candidates MUST be re-evaluated by the RC production engine before returning results.
 
 ## v2 Phases & Validation Gates
-- **Phase 1 — Foundation & Contracts (Current)**: Repo scaffold, Pydantic v2 schemas, unit helpers, versioned BDT catalog, SQLAlchemy/GeoAlchemy2 models + Alembic, and unit tests.
+- **Phase 1 — Foundation & Contracts (Complete)**: Repo scaffold, Pydantic v2 schemas, unit helpers, versioned BDT catalog, SQLAlchemy/GeoAlchemy2 models + Alembic, and unit tests.
   - *Gate*: `pytest -q` passes; `engines/` has zero `backend/`/`frontend/`/DB imports; all v2 unit/cost/provenance conventions enforced.
-- **Phase 2 — RC Physics Engine & Calibration**: Implement RC thermal solver in `engines/`, weather/climate ingestion, and archetype baseline calibration against EnergyPlus reference cases.
+- **Phase 2 — Climate & Site (Complete)**:
+  - Pure `engines/climate/` (EPW parser with explicit missing-data flags + `WeatherProvenance` SHA256, `WeatherCache` local filesystem cache, `pvlib` solar position & POA irradiance, delta scenario morphing tagged `scenario_not_forecast`) and `engines/site/` (obstruction/overhang shading exposure, microclimate/ventilation flags for temp/humidity/AQI/noise).
+  - Thin `backend/services/climate_service.py` + Phase 2 Pydantic schemas.
+  - *Gate*: Dhaka sample tests pass for EPW missingness, SHA256 cache, `pvlib` solar/shading, scenario tagging, and ventilation flags; `engines/` import boundary test passes.
+- **Phase 3 — RC Physics Engine & Calibration (Next)**: Implement RC thermal solver in `engines/` and calibrate archetypes against EnergyPlus reference cases.
   - *Gate*: RC peak indoor temp & cooling load within agreed tolerance vs. EnergyPlus reference benchmarks; unit/physics invariant tests pass.
 - **Phase 3 — Budget-Aware Optimizer & API**: Implement passive-cooling optimizer (surrogate pre-filter + RC physics re-check) and FastAPI endpoints backed by PostGIS/Alembic.
   - *Gate*: Optimizer respects `budget_bdt` (`likely_bdt`/`max_bdt` bounds), returns `CostRangeBDT` + `UncertaintyMetadata`, and passes end-to-end API tests.
