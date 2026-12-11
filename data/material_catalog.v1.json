@@ -1,0 +1,139 @@
+{
+  "version": "1.0.0",
+  "currency": "BDT",
+  "updated_date": "2026-12-01",
+  "entries": [
+    {
+      "id": "cool-roof-elastomeric-coat",
+      "name": "High-Albedo Elastomeric Cool Roof Coating",
+      "category": "reflective_coating",
+      "applicable_surfaces": ["roof"],
+      "applicable_archetypes": ["apartment", "classroom", "office", "commercial"],
+      "u_value_w_m2k": 2.1,
+      "albedo": 0.82,
+      "thickness_mm": 1.5,
+      "base_cost_bdt_per_m2": 320.0,
+      "regional_cost_bdt_per_m2": {
+        "dhaka": 320.0,
+        "chattogram": 340.0,
+        "rajshahi": 310.0,
+        "sylhet": 350.0
+      },
+      "source": "PWD Bangladesh Schedule of Rates 2025 + vendor quotes",
+      "updated_date": "2026-11-15",
+      "confidence_score": 0.85,
+      "uncertainty_pct": 12.0,
+      "assumptions": ["Clean concrete slab substrate", "2-coat roller application"]
+    },
+    {
+      "id": "xps-roof-insulation-50mm",
+      "name": "Extruded Polystyrene (XPS) Roof Insulation 50mm",
+      "category": "thermal_insulation",
+      "applicable_surfaces": ["roof"],
+      "applicable_archetypes": ["apartment", "classroom", "office", "commercial"],
+      "u_value_w_m2k": 0.58,
+      "albedo": 0.35,
+      "thickness_mm": 50.0,
+      "base_cost_bdt_per_m2": 1150.0,
+      "regional_cost_bdt_per_m2": {
+        "dhaka": 1150.0,
+        "chattogram": 1200.0,
+        "rajshahi": 1220.0,
+        "sylhet": 1250.0
+      },
+      "source": "BNBC 2020 Thermal Envelope Reference & local supplier survey",
+      "updated_date": "2026-11-20",
+      "confidence_score": 0.8,
+      "uncertainty_pct": 15.0,
+      "assumptions": ["Includes screed protection layer", "200mm RCC slab baseline"]
+    },
+    {
+      "id": "lime-terracotta-heat-shield",
+      "name": "Lime-Terracotta Tile Roof Heat Shield (Jolchad)",
+      "category": "passive_roof_assembly",
+      "applicable_surfaces": ["roof"],
+      "applicable_archetypes": ["apartment", "classroom"],
+      "u_value_w_m2k": 1.35,
+      "albedo": 0.62,
+      "thickness_mm": 38.0,
+      "base_cost_bdt_per_m2": 680.0,
+      "regional_cost_bdt_per_m2": {
+        "dhaka": 680.0,
+        "chattogram": 710.0,
+        "rajshahi": 620.0,
+        "sylhet": 700.0
+      },
+      "source": "HBRI Bangladesh Vernacular Cooling Study",
+      "updated_date": "2026-10-30",
+      "confidence_score": 0.78,
+      "uncertainty_pct": 18.0,
+      "assumptions": ["Traditional lime-surki mortar bed", "Annual whitewash maintenance"]
+    },
+    {
+      "id": "exterior-bamboo-louver-shading",
+      "name": "Treated Bamboo Exterior Shading Louvers",
+      "category": "solar_shading",
+      "applicable_surfaces": ["window", "wall"],
+      "applicable_archetypes": ["apartment", "classroom", "office"],
+      "u_value_w_m2k": 2.8,
+      "albedo": 0.45,
+      "thickness_mm": 25.0,
+      "base_cost_bdt_per_m2": 540.0,
+      "regional_cost_bdt_per_m2": {
+        "dhaka": 540.0,
+        "chattogram": 520.0,
+        "rajshahi": 500.0,
+        "sylhet": 490.0
+      },
+      "source": "HBRI & NGO school retrofit pilot costs",
+      "updated_date": "2026-11-10",
+      "confidence_score": 0.72,
+      "uncertainty_pct": 20.0,
+      "assumptions": ["Borax-boric acid treated bamboo", "Fixed 45 deg slat angle"]
+    },
+    {
+      "id": "low-e-solar-control-film",
+      "name": "Low-E Solar Control Window Film",
+      "category": "glazing_retrofit",
+      "applicable_surfaces": ["window"],
+      "applicable_archetypes": ["office", "commercial", "apartment"],
+      "u_value_w_m2k": 3.6,
+      "albedo": 0.42,
+      "thickness_mm": 0.2,
+      "base_cost_bdt_per_m2": 890.0,
+      "regional_cost_bdt_per_m2": {
+        "dhaka": 890.0,
+        "chattogram": 930.0,
+        "rajshahi": 960.0,
+        "sylhet": 950.0
+      },
+      "source": "Dhaka commercial glazing contractor quotes 2026",
+      "updated_date": "2026-11-25",
+      "confidence_score": 0.82,
+      "uncertainty_pct": 14.0,
+      "assumptions": ["Applied to existing 6mm clear single glazing", "SHGC ~0.35"]
+    },
+    {
+      "id": "ventilated-cavity-brick-cladding",
+      "name": "Ventilated Hollow-Brick Wall Cladding",
+      "category": "envelope_mass",
+      "applicable_surfaces": ["wall"],
+      "applicable_archetypes": ["apartment", "classroom", "office", "commercial"],
+      "u_value_w_m2k": 1.45,
+      "albedo": 0.55,
+      "thickness_mm": 75.0,
+      "base_cost_bdt_per_m2": 980.0,
+      "regional_cost_bdt_per_m2": {
+        "dhaka": 980.0,
+        "chattogram": 1020.0,
+        "rajshahi": 910.0,
+        "sylhet": 1010.0
+      },
+      "source": "BUET / HBRI masonry thermal performance dataset",
+      "updated_date": "2026-11-05",
+      "confidence_score": 0.76,
+      "uncertainty_pct": 16.0,
+      "assumptions": ["25mm ventilated air gap", "Machine-made hollow clay brick"]
+    }
+  ]
+}
