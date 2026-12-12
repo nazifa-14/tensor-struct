@@ -57,7 +57,11 @@
   - Pure `engines/uncertainty/` (deterministic-seeded Monte Carlo quantile/spread evaluation over explicit triangular/uniform parameter & cost bounds) and `engines/sensitivity/` (Morris elementary-effects screening on `peak_indoor_degc`).
   - Thin `backend/schemas/uncertainty.py` + `backend/services/uncertainty_service.py` surfacing distribution assumptions, limitations, and `scenario_not_forecast` tags.
   - *Gate*: Seeded reproducibility, quantile ordering, Morris rank ordering, free-running `cooling_kwh=None` honesty, and `engines/` boundary tests pass.
-- **Phase 8 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
+- **Phase 8 — Calibration (Complete)**:
+  - Pure `engines/calibration/` (`sensors.py` CSV validation with explicit gap/missingness flags and zero silent interpolation, `bayesian.py` deterministic grid-Bayesian 3-parameter RC calibration, `evaluation.py` strict held-out out-of-sample `rmse_degc`/`mae_degc`/`bias_k_delta`/`coverage_80_frac`).
+  - Thin `backend/schemas/calibration.py` + `backend/services/calibration_service.py`.
+  - *Gate*: CSV validation/missingness, Bayesian convergence, held-out out-of-sample skill improvement, and `engines/` boundary tests pass.
+- **Phase 9 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
   - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
 
 ## Open ADRs
