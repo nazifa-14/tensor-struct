@@ -10,6 +10,13 @@ from .enumerate import (
     enumerate_portfolios,
     evaluate_portfolio,
 )
+from .multiobjective import (
+    RobustMode,
+    RobustPortfolioEvaluation,
+    evaluate_robust_portfolios,
+    extract_pareto_frontier,
+    nsga2_optimize,
+)
 
 __all__ = [
     "BudgetBasis",
@@ -17,7 +24,12 @@ __all__ = [
     "ConstraintEvaluation",
     "EnumerationResult",
     "OptimizationConstraints",
+    "RobustMode",
+    "RobustPortfolioEvaluation",
     "enumerate_portfolios",
     "evaluate_bundle_constraints",
     "evaluate_portfolio",
+    "evaluate_robust_portfolios",
+    "extract_pareto_frontier",
+    "nsga2_optimize",
 ]
