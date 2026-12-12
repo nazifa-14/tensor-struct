@@ -53,7 +53,11 @@
   - Pure `engines/optimization/` (`constraints.py` hard/soft budget & comfort constraints, `enumerate.py` exact portfolio enumeration, `multiobjective.py` Pareto frontier + deterministic NSGA-II + `worst_case`/`regret_spread` robust evaluation without fabricated probabilities).
   - Thin `backend/schemas/optimization.py` + `backend/services/optimization_service.py` bridging `data/material_catalog.v1.json` to RC-verified Pareto & robust portfolios.
   - *Gate G2*: Exact enumeration vs. NSGA-II parity on small spaces, hard/soft constraint filtering (infeasible candidates never hidden), `CostRangeBDT` bounds preserved, scenario tags (`scenario_not_forecast`) enforced, and `engines/` boundary clean.
-- **Phase 7 — Frontend & Decision UI**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
+- **Phase 7 — Uncertainty & Sensitivity (Complete)**:
+  - Pure `engines/uncertainty/` (deterministic-seeded Monte Carlo quantile/spread evaluation over explicit triangular/uniform parameter & cost bounds) and `engines/sensitivity/` (Morris elementary-effects screening on `peak_indoor_degc`).
+  - Thin `backend/schemas/uncertainty.py` + `backend/services/uncertainty_service.py` surfacing distribution assumptions, limitations, and `scenario_not_forecast` tags.
+  - *Gate*: Seeded reproducibility, quantile ordering, Morris rank ordering, free-running `cooling_kwh=None` honesty, and `engines/` boundary tests pass.
+- **Phase 8 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
   - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
 
 ## Open ADRs
