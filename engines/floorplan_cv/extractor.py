@@ -50,7 +50,7 @@ class FloorplanExtractionResult:
     limitations: tuple[str, ...]
 
 
-def extract_floorplan_from_grid(
+def parse_occupancy_grid_geometry(
     grid: list[list[str]],
     *,
     extraction_id: str = "fp-1",
@@ -60,7 +60,7 @@ def extract_floorplan_from_grid(
     scale_source: str = "manual_scale_bar",
     opening_hints: list[tuple[str, int, float]] | None = None,
 ) -> FloorplanExtractionResult:
-    """Extract room bounding boxes and opening candidates from a 2D occupancy grid."""
+    """Parse room bounding boxes and opening candidates from a 2D occupancy grid."""
     if not grid or not grid[0]:
         raise ValueError("Floor-plan grid must be non-empty")
 
@@ -186,4 +186,43 @@ def extract_floorplan_from_grid(
             "Curved or diagonal walls approximated by bounding boxes",
             "Opening heights require human verification",
         ),
+    )
+
+
+extract_floorplan_from_grid = parse_occupancy_grid_geometry
+
+
+@dataclass(frozen=True)
+class FloorplanEvalResult:
+    n_ground_truth_rooms: int
+    n_matched_rooms: int
+    room_recall_frac: float
+    area_mae_m2: float | None
+    mean_rel_error_pct: float | None
+
+
+def evaluate_floorplan_against_ground_truth(
+    extraction: FloorplanExtractionResult,
+    ground_truth_areas_m2: dict[str, float],
+) -> FloorplanEvalResult:
+    """Evaluate extracted room areas against held-out ground-truth plan areas."""
+    if not ground_truth_areas_m2:
+        raise ValueError("ground_truth_areas_m2 must not be empty")
+    by_id = {r.room_id: r for r in extraction.rooms}
+    abs_errs: list[float] = []
+    rel_errs: list[float] = []
+    matched = 0
+    for rid, gt_area in ground_truth_areas_m2.items():
+        if rid in by_id:
+            matched += 1
+            pred = by_id[rid].area_m2
+            if pred is not None and gt_area > 0.0:
+                abs_errs.append(abs(pred - gt_area))
+                rel_errs.append(abs(pred - gt_area) / gt_area * 100.0)
+    return FloorplanEvalResult(
+        n_ground_truth_rooms=len(ground_truth_areas_m2),
+        n_matched_rooms=matched,
+        room_recall_frac=matched / len(ground_truth_areas_m2),
+        area_mae_m2=(sum(abs_errs) / len(abs_errs)) if abs_errs else None,
+        mean_rel_error_pct=(sum(rel_errs) / len(rel_errs)) if rel_errs else None,
     )

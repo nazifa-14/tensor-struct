@@ -56,6 +56,7 @@ class RobustPortfolioSchema(BaseModel):
     bundle_ids: list[str]
     scenario_deltas_k_delta: list[float]
     worst_case_peak_degc: float
+    p90_peak_degc: float
     worst_case_exceedance_hours: int = Field(..., ge=0)
     peak_spread_k_delta: float = Field(..., ge=0.0)
     max_regret_k_delta: float = Field(..., ge=0.0)

@@ -9,6 +9,7 @@ from .ventilation import (
     VentilationContextInput,
     VentilationThresholds,
     assess_ventilation_context,
+    compute_wind_stack_ach,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "assess_ventilation_context",
     "compute_shading_frac",
     "compute_surface_exposure",
+    "compute_wind_stack_ach",
 ]

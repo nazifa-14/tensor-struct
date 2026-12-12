@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 import math
 
-from engines.thermal_rc import RCHourlyInput, RCZoneParams, simulate_rc_zone
+from engines.thermal_rc import RCHourlyInput, RCZoneParams, compute_cvrmse_and_nmbe, simulate_rc_zone
 
 from .bayesian import CalibrationResult
 from .sensors import SensorDataset
@@ -13,6 +13,8 @@ class HeldOutEvaluationResult:
     rmse_degc: float
     mae_degc: float
     bias_k_delta: float
+    cvrmse_pct: float
+    nmbe_pct: float
     coverage_80_frac: float
     coverage_80_pct: float
     baseline_rmse_degc: float
@@ -86,6 +88,8 @@ def evaluate_held_out_calibration(
     hi_sim = simulate_rc_zone(hi_params, hourly_inputs, initial_temp_degc=initial_temp_degc)
 
     errs: list[float] = []
+    preds: list[float] = []
+    obs_vals: list[float] = []
     base_sq_errs: list[float] = []
     covered = 0
     resid_margin = max(0.25, 1.28 * calibration.train_rmse_k_delta)
@@ -95,6 +99,8 @@ def evaluate_held_out_calibration(
         obs = obs_by_ts[ts]
         pred = cal_sim.hourly[idx].indoor_air_degc
         base_pred = base_sim.hourly[idx].indoor_air_degc
+        preds.append(pred)
+        obs_vals.append(obs)
         errs.append(pred - obs)
         base_sq_errs.append((base_pred - obs) ** 2)
 
@@ -107,6 +113,7 @@ def evaluate_held_out_calibration(
     rmse = math.sqrt(sum(e * e for e in errs) / n)
     mae = sum(abs(e) for e in errs) / n
     bias = sum(errs) / n
+    cvrmse_pct, nmbe_pct = compute_cvrmse_and_nmbe(preds, obs_vals)
     base_rmse = math.sqrt(sum(base_sq_errs) / n)
     cov_frac = covered / n
     skill_pct = ((base_rmse - rmse) / base_rmse * 100.0) if base_rmse > 1e-9 else 0.0
@@ -116,6 +123,8 @@ def evaluate_held_out_calibration(
         rmse_degc=rmse,
         mae_degc=mae,
         bias_k_delta=bias,
+        cvrmse_pct=cvrmse_pct,
+        nmbe_pct=nmbe_pct,
         coverage_80_frac=cov_frac,
         coverage_80_pct=cov_frac * 100.0,
         baseline_rmse_degc=base_rmse,

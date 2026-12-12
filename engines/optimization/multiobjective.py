@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import math
 import random
 from typing import Literal
 
@@ -12,7 +13,7 @@ from engines.thermal_rc import RCHourlyInput, RCZoneParams
 from .constraints import OptimizationConstraints
 from .enumerate import CandidatePortfolio, evaluate_portfolio
 
-RobustMode = Literal["worst_case", "regret_spread"]
+RobustMode = Literal["worst_case", "regret_spread", "percentile"]
 
 
 def _dominates(a: CandidatePortfolio, b: CandidatePortfolio) -> bool:
@@ -151,6 +152,7 @@ class RobustPortfolioEvaluation:
     bundle_ids: tuple[str, ...]
     scenario_deltas_k_delta: tuple[float, ...]
     worst_case_peak_degc: float
+    p90_peak_degc: float
     worst_case_exceedance_hours: int
     peak_spread_k_delta: float
     max_regret_k_delta: float
@@ -160,6 +162,16 @@ class RobustPortfolioEvaluation:
     soft_warnings: tuple[str, ...] = ()
     scenario_tag: str = "scenario_not_forecast"
     is_scenario: bool = True
+
+
+def _p90(values: list[float]) -> float:
+    s = sorted(values)
+    if len(s) == 1:
+        return s[0]
+    pos = 0.90 * (len(s) - 1)
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    return s[lo] if lo == hi else s[lo] * (1.0 - (pos - lo)) + s[hi] * (pos - lo)
 
 
 def evaluate_robust_portfolios(
@@ -212,6 +224,7 @@ def evaluate_robust_portfolios(
                 bundle_ids=row[0].bundle_ids,
                 scenario_deltas_k_delta=tuple(scenario_deltas_k_delta),
                 worst_case_peak_degc=max(peaks),
+                p90_peak_degc=_p90(peaks),
                 worst_case_exceedance_hours=max(exceeds),
                 peak_spread_k_delta=max(peaks) - min(peaks),
                 max_regret_k_delta=max(regrets),
@@ -224,6 +237,8 @@ def evaluate_robust_portfolios(
 
     if mode == "regret_spread":
         results.sort(key=lambda r: (not r.is_feasible_all_scenarios, r.max_regret_k_delta, r.peak_spread_k_delta))
+    elif mode == "percentile":
+        results.sort(key=lambda r: (not r.is_feasible_all_scenarios, r.p90_peak_degc, r.total_cost.likely_bdt))
     else:
         results.sort(key=lambda r: (not r.is_feasible_all_scenarios, r.worst_case_peak_degc, r.total_cost.likely_bdt))
     return results

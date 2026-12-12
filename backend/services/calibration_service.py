@@ -65,6 +65,8 @@ def calibrate_and_evaluate_from_csv(
             rmse_degc=held.rmse_degc,
             mae_degc=held.mae_degc,
             bias_k_delta=held.bias_k_delta,
+            cvrmse_pct=held.cvrmse_pct,
+            nmbe_pct=held.nmbe_pct,
             coverage_80_frac=held.coverage_80_frac,
             coverage_80_pct=held.coverage_80_pct,
             baseline_rmse_degc=held.baseline_rmse_degc,

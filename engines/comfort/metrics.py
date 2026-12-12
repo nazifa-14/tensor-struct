@@ -10,6 +10,8 @@ class AdaptiveComfortResult:
     exceedance_hours: int
     exceedance_pct: float
     degree_hours_overheat_k_delta: float
+    outside_applicability_range: bool = False
+    applicability_flag: str | None = None
 
 
 @dataclass(frozen=True)
@@ -35,6 +37,7 @@ def compute_adaptive_comfort_ashrae55(
 
     exceedance = [max(0.0, t_in - upper_80) for t_in in indoor_temps_degc]
     exceed_hours = sum(1 for d in exceedance if d > 0.0)
+    outside_range = t_pma < 10.0 or t_pma > 33.5
     return AdaptiveComfortResult(
         prevailing_mean_outdoor_degc=t_pma,
         neutral_temp_degc=t_neutral,
@@ -43,6 +46,8 @@ def compute_adaptive_comfort_ashrae55(
         exceedance_hours=exceed_hours,
         exceedance_pct=(exceed_hours / len(indoor_temps_degc)) * 100.0,
         degree_hours_overheat_k_delta=sum(exceedance),
+        outside_applicability_range=outside_range,
+        applicability_flag="ASHRAE55_OUTSIDE_10_33_5_DEGC_RANGE" if outside_range else None,
     )
 
 

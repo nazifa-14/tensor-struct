@@ -18,6 +18,8 @@ class HeldOutEvaluationSchema(BaseModel):
     rmse_degc: float = Field(..., ge=0.0)
     mae_degc: float = Field(..., ge=0.0)
     bias_k_delta: float
+    cvrmse_pct: float = Field(..., ge=0.0)
+    nmbe_pct: float
     coverage_80_frac: float = Field(..., ge=0.0, le=1.0)
     coverage_80_pct: float = Field(..., ge=0.0, le=100.0)
     baseline_rmse_degc: float = Field(..., ge=0.0)

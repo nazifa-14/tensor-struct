@@ -129,6 +129,7 @@ def evaluate_robust_catalog_bundles(
             bundle_ids=list(ev.bundle_ids),
             scenario_deltas_k_delta=list(ev.scenario_deltas_k_delta),
             worst_case_peak_degc=ev.worst_case_peak_degc,
+            p90_peak_degc=ev.p90_peak_degc,
             worst_case_exceedance_hours=ev.worst_case_exceedance_hours,
             peak_spread_k_delta=ev.peak_spread_k_delta,
             max_regret_k_delta=ev.max_regret_k_delta,

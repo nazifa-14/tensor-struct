@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import math
 
 
 @dataclass(frozen=True)
@@ -85,3 +86,33 @@ def assess_ventilation_context(
         cooling_potential_k_delta=cooling_delta,
         missing_inputs=tuple(missing),
     )
+
+
+def compute_wind_stack_ach(
+    *,
+    zone_volume_m3: float,
+    opening_area_m2: float,
+    wind_speed_m_s: float,
+    indoor_degc: float,
+    outdoor_degc: float,
+    stack_height_m: float = 1.5,
+    window_open_frac: float = 1.0,
+    discharge_coeff: float = 0.65,
+) -> float:
+    """Estimate wind + stack natural ventilation ACH with occupant window-open fraction."""
+    if zone_volume_m3 <= 0.0 or opening_area_m2 <= 0.0:
+        return 0.0
+    eff_area = opening_area_m2 * max(0.0, min(1.0, window_open_frac))
+    if eff_area <= 0.0:
+        return 0.0
+
+    # Wind-driven flow (ASHRAE Handbook Fundamentals simplified): Q_w = C_v * A * U
+    q_wind_m3_s = 0.35 * eff_area * max(0.0, wind_speed_m_s)
+    # Stack-driven flow: Q_s = C_d * A * sqrt(2 * g * dH * |dT| / T_avg_K)
+    t_avg_k = 273.15 + 0.5 * (indoor_degc + outdoor_degc)
+    dt_k = abs(indoor_degc - outdoor_degc)
+    q_stack_m3_s = discharge_coeff * eff_area * math.sqrt(
+        max(0.0, 2.0 * 9.81 * max(0.1, stack_height_m) * dt_k / max(200.0, t_avg_k))
+    )
+    q_total_m3_s = math.hypot(q_wind_m3_s, q_stack_m3_s)
+    return (q_total_m3_s * 3600.0) / zone_volume_m3
