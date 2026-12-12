@@ -3,6 +3,7 @@ import math
 import random
 from typing import Literal
 
+from engines.comfort import compute_adaptive_comfort_ashrae55
 from engines.interventions import (
     BuildingContextForIntervention,
     CostBandBDT,
@@ -183,33 +184,63 @@ def evaluate_robust_portfolios(
     constraints: OptimizationConstraints,
     *,
     mode: RobustMode = "worst_case",
+    window_open_fracs: list[float] | None = None,
     initial_temp_degc: float = 26.0,
 ) -> list[RobustPortfolioEvaluation]:
-    """Evaluate bundles across scenarios without fabricating probabilities."""
+    """Evaluate bundles across scenarios + occupant window_open_frac without fabricating probabilities."""
     if not bundles or not scenario_deltas_k_delta:
         raise ValueError("bundles and scenario_deltas_k_delta must be non-empty")
 
-    # Matrix [bundle_idx][scen_idx]
+    win_fracs = window_open_fracs or [1.0]
+    ensemble_cases: list[tuple[float, float]] = [
+        (delta, max(0.0, min(1.0, wf))) for delta in scenario_deltas_k_delta for wf in win_fracs
+    ]
+
+    # Detect mixed adaptive vs. setpoint-fallback comfort across scenario deltas
+    has_adaptive = False
+    has_fallback = False
+    for delta in scenario_deltas_k_delta:
+        out_t = [i.outdoor_dry_bulb_degc + delta for i in base_inputs]
+        c_res = compute_adaptive_comfort_ashrae55(out_t, out_t)
+        if c_res.applicability_flag == "ASHRAE55_EXCEEDS_33_5_DEGC_SETPOINT_FALLBACK":
+            has_fallback = True
+        else:
+            has_adaptive = True
+    mixed_comfort = has_adaptive and has_fallback
+
+    # Matrix [bundle_idx][case_idx]
     matrix: list[list[CandidatePortfolio]] = []
     for bundle in bundles:
-        row = [
-            evaluate_portfolio(
-                base_params,
-                base_inputs,
-                ctx,
-                bundle,
-                constraints,
-                delta_dry_bulb_k_delta=delta,
-                scenario_prefix=f"robust_{delta:+.1f}k",
-                initial_temp_degc=initial_temp_degc,
+        row: list[CandidatePortfolio] = []
+        for delta, wf in ensemble_cases:
+            scaled_inputs = [
+                RCHourlyInput(
+                    timestamp_iso=i.timestamp_iso,
+                    outdoor_dry_bulb_degc=i.outdoor_dry_bulb_degc,
+                    outdoor_humidity_ratio_kg_kg=i.outdoor_humidity_ratio_kg_kg,
+                    solar_irradiance_w_m2=i.solar_irradiance_w_m2,
+                    ventilation_ach=i.ventilation_ach * wf,
+                    moisture_generation_kg_s=i.moisture_generation_kg_s,
+                )
+                for i in base_inputs
+            ]
+            row.append(
+                evaluate_portfolio(
+                    base_params,
+                    scaled_inputs,
+                    ctx,
+                    bundle,
+                    constraints,
+                    delta_dry_bulb_k_delta=delta,
+                    scenario_prefix=f"robust_{delta:+.1f}k_w{wf:.2f}",
+                    initial_temp_degc=initial_temp_degc,
+                )
             )
-            for delta in scenario_deltas_k_delta
-        ]
         matrix.append(row)
 
     best_peak_per_scen = [
         min(matrix[b_idx][s_idx].objective_peak_degc for b_idx in range(len(bundles)))
-        for s_idx in range(len(scenario_deltas_k_delta))
+        for s_idx in range(len(ensemble_cases))
     ]
 
     results: list[RobustPortfolioEvaluation] = []
@@ -218,7 +249,10 @@ def evaluate_robust_portfolios(
         exceeds = [p.objective_exceedance_hours for p in row]
         regrets = [peaks[s_idx] - best_peak_per_scen[s_idx] for s_idx in range(len(row))]
         hard = tuple(dict.fromkeys(v for p in row for v in p.constraints.hard_violations))
-        soft = tuple(dict.fromkeys(w for p in row for w in p.constraints.soft_warnings))
+        soft_list = [w for p in row for w in p.constraints.soft_warnings]
+        if mixed_comfort:
+            soft_list.append("MIXED_ADAPTIVE_AND_SETPOINT_FALLBACK_COMFORT")
+        soft = tuple(dict.fromkeys(soft_list))
         results.append(
             RobustPortfolioEvaluation(
                 bundle_ids=row[0].bundle_ids,

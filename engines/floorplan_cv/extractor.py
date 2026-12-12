@@ -179,6 +179,7 @@ def parse_occupancy_grid_geometry(
         ambiguity_flags=dedup_flags,
         requires_human_review=True,
         assumptions=(
+            "Occupancy-grid geometry parser only (no raster image-to-grid CV model)",
             "Axis-aligned bounding-box room approximation from occupancy grid",
             "Human confirmation gate required before promoting to ConfirmedBuildingGeometry",
         ),

@@ -71,7 +71,7 @@ def extract_floorplan_draft(
         uncertainty=UncertaintyMetadata(
             confidence_score=res.overall_confidence_score,
             assumptions=list(res.assumptions),
-            data_source="floorplan_cv_grid",
+            data_source="occupancy_grid_geometry_parser",
         ),
         limitations=list(res.limitations),
     )

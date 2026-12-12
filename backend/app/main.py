@@ -2,8 +2,10 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
+from backend.schemas.building import BuildingGeometrySummarySchema, GeometryProposalSchema
 from backend.schemas.runs import RunSubmitRequestSchema, StoredRunSchema
 from backend.services.gates_service import evaluate_g1_to_g4_gates
+from backend.services.geometry_service import confirm_and_analyze_geometry
 from backend.services.run_store import RunStore
 
 
@@ -40,8 +42,32 @@ def get_gates_status() -> dict:
     return evaluate_g1_to_g4_gates()
 
 
+@app.post("/api/v1/buildings/confirm-geometry", response_model=BuildingGeometrySummarySchema)
+def confirm_building_geometry_endpoint(
+    building_id: str,
+    proposal: GeometryProposalSchema,
+) -> BuildingGeometrySummarySchema:
+    if not proposal.is_confirmed:
+        raise HTTPException(
+            status_code=422,
+            detail="Unconfirmed geometry proposal rejected server-side (is_confirmed must be true)",
+        )
+    try:
+        return confirm_and_analyze_geometry(proposal, building_id=building_id, confirm=False)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
 @app.post("/api/v1/runs", response_model=StoredRunSchema, status_code=201)
 def create_stored_run(req: RunSubmitRequestSchema) -> StoredRunSchema:
+    geom_draft = req.payload.get("geometry_draft")
+    if isinstance(geom_draft, dict) and not (
+        geom_draft.get("isConfirmed") is True or geom_draft.get("is_confirmed") is True
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Unconfirmed geometry_draft rejected server-side (isConfirmed must be true)",
+        )
     store = get_run_store()
     # Persist deterministic run record with input/weather hashes, engine versions, and seed
     return store.create_run(
