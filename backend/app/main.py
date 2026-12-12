@@ -60,3 +60,28 @@ def get_stored_run(run_id: str) -> StoredRunSchema:
     if run is None:
         raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
     return run
+
+
+@app.get("/api/v1/runs/{run_id}/report")
+def get_stored_run_report(run_id: str) -> dict:
+    run = get_run_store().get_run(run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail=f"Run {run_id} not found")
+    return {
+        "report_version": "1.0",
+        "run_id": run.run_id,
+        "run_kind": run.run_kind,
+        "input_sha256": run.input_sha256,
+        "output_sha256": run.output_sha256,
+        "weather_sha256": run.weather_sha256,
+        "catalog_version": run.catalog_version,
+        "engine_versions": run.engine_versions,
+        "is_scenario": run.is_scenario,
+        "scenario_tag": run.scenario_tag,
+        "assumptions": run.payload_json.get("assumptions", ["Standard RC envelope assumptions"]),
+        "limitations": run.payload_json.get(
+            "limitations", ["Sensible-only cooling; no latent dehumidification modeled"]
+        ),
+        "uncertainty": run.result_json.get("uncertainty", {"confidence_score": 0.75}),
+        "result": run.result_json,
+    }
