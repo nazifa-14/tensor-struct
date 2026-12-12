@@ -78,6 +78,7 @@
   - `backend/agent/` (`AgentToolRegistry`, `AgentSession` allow-list & step/time budgets, `StructuredClaim`, `verify_structured_claims`, `detect_ungrounded_prose_numbers` — Gate G4).
 - **Phase 13 — Frontend, Gate Dashboard & Hardening (Complete)**:
   - `frontend/` creamy beige theme (`#F7F3EB`), cement-droplet motif, `/api/v1/runs` + `/api/v1/gates` (`G1`–`G4` status), `GeometryEditor`, JSON/HTML engineering report export, illustrative-badged `BuildingDemo3D`, and bounded property/fuzz tests.
+  - Operational & provenance notes: `LocalJobQueue` is non-durable in-process; API enforces upload size/type checks (`1 MB`, `.epw`/`.csv`/`.json`), rate limiting, and configurable CORS; demo sensor/floor-plan/catalog limitations documented explicitly.
 
 ## Open ADRs
 - **ADR-001 (RC Calibration Tolerance)**: Define acceptable RMSE / peak-temp `_k_delta` error bounds between RC production solver and EnergyPlus reference runs per archetype.

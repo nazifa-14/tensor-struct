@@ -1,3 +1,8 @@
+from collections import deque
+import os
+from pathlib import Path
+import time
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -8,21 +13,52 @@ from backend.services.gates_service import evaluate_g1_to_g4_gates
 from backend.services.geometry_service import confirm_and_analyze_geometry
 from backend.services.run_store import RunStore
 
+MAX_UPLOAD_BYTES = 1_048_576
+ALLOWED_UPLOAD_EXTENSIONS = {".epw", ".csv", ".json"}
+
+
+class InMemoryRateLimiter:
+    def __init__(self, max_requests: int = 60, window_seconds: float = 60.0) -> None:
+        self.max_requests = max_requests
+        self.window_seconds = window_seconds
+        self._hits: dict[str, deque[float]] = {}
+
+    def check(self, key: str = "default") -> None:
+        now = time.monotonic()
+        q = self._hits.setdefault(key, deque())
+        while q and now - q[0] > self.window_seconds:
+            q.popleft()
+        if len(q) >= self.max_requests:
+            raise HTTPException(status_code=429, detail="Rate limit exceeded")
+        q.append(now)
+
+
+class UploadValidationRequest(BaseModel):
+    filename: str
+    content_bytes_len: int
+
 
 class HealthResponse(BaseModel):
     status: str = "ok"
     service: str = "tensor-struct"
 
 
+_cors_origins = [
+    o.strip()
+    for o in os.getenv("TENSORSTRUCT_CORS_ORIGINS", "http://localhost:3000").split(",")
+    if o.strip()
+]
+
 app = FastAPI(title="tensor-struct", version="0.2.0")
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_cors_origins,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 _default_store: RunStore | None = None
+_rate_limiter = InMemoryRateLimiter()
 
 
 def get_run_store() -> RunStore:
@@ -42,11 +78,29 @@ def get_gates_status() -> dict:
     return evaluate_g1_to_g4_gates()
 
 
+@app.post("/api/v1/uploads/validate")
+def validate_upload_metadata(req: UploadValidationRequest) -> dict:
+    _rate_limiter.check("uploads")
+    ext = Path(req.filename).suffix.lower()
+    if ext not in ALLOWED_UPLOAD_EXTENSIONS:
+        raise HTTPException(
+            status_code=415,
+            detail=f"Unsupported upload extension '{ext}'; allowed: {sorted(ALLOWED_UPLOAD_EXTENSIONS)}",
+        )
+    if req.content_bytes_len <= 0 or req.content_bytes_len > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status_code=413,
+            detail=f"Upload size {req.content_bytes_len} exceeds 1..{MAX_UPLOAD_BYTES} bytes",
+        )
+    return {"ok": True, "filename": req.filename, "extension": ext, "bytes": req.content_bytes_len}
+
+
 @app.post("/api/v1/buildings/confirm-geometry", response_model=BuildingGeometrySummarySchema)
 def confirm_building_geometry_endpoint(
     building_id: str,
     proposal: GeometryProposalSchema,
 ) -> BuildingGeometrySummarySchema:
+    _rate_limiter.check("confirm_geometry")
     if not proposal.is_confirmed:
         raise HTTPException(
             status_code=422,
@@ -60,6 +114,7 @@ def confirm_building_geometry_endpoint(
 
 @app.post("/api/v1/runs", response_model=StoredRunSchema, status_code=201)
 def create_stored_run(req: RunSubmitRequestSchema) -> StoredRunSchema:
+    _rate_limiter.check("runs")
     geom_draft = req.payload.get("geometry_draft")
     if isinstance(geom_draft, dict) and not (
         geom_draft.get("isConfirmed") is True or geom_draft.get("is_confirmed") is True

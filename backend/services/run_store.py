@@ -240,11 +240,23 @@ def rerun_and_compare(
 
 
 class LocalJobQueue:
-    """In-process local job queue (no Docker/Redis required)."""
+    """In-process non-durable job queue (ThreadPoolExecutor; no Docker/Redis required).
+
+    Limitation: In-flight queued tasks are lost if the Python process exits.
+    Multi-user production deployments should use a durable broker (e.g., Redis + Celery/arq).
+    """
 
     def __init__(self, store: RunStore, max_workers: int = 2) -> None:
         self.store = store
         self.executor = ThreadPoolExecutor(max_workers=max_workers)
+
+    @staticmethod
+    def queue_info() -> dict[str, Any]:
+        return {
+            "backend": "in_process_thread_pool",
+            "durable": False,
+            "limitation": "In-flight jobs lost on process restart; use Redis/Celery for multi-user durability",
+        }
 
     def submit(
         self,

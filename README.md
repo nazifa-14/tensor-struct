@@ -32,3 +32,9 @@ Set `DATABASE_URL` / `REDIS_URL` in `.env` (see `.env.example`) when using Postg
 ```powershell
 .\.venv\Scripts\pytest.exe -q --tb=short
 ```
+
+## Model, Data & Operational Limitations
+- **Cost & Material Catalog**: `data/material_catalog.v1.json` uses regional baseline/survey BDT ranges (`min_bdt`/`likely_bdt`/`max_bdt`) that require local contractor verification before procurement.
+- **Weather & Sensor Data**: EPW cache records `source`, `period`, `weather_sha256`, and `license`; `dhaka_apartment_sensor_log.csv` is a demo log (`is_real_logger_data: false`), not live field telemetry.
+- **Floor-Plan Parsing**: `engines/floorplan_cv/` parses occupancy grids (`occupancy_grid_geometry_parser`); no raw raster image-to-grid CV model is bundled.
+- **Job Queue & Dependencies**: `LocalJobQueue` is an in-process non-durable `ThreadPoolExecutor` (in-flight jobs are lost on restart; use Redis/Celery for multi-user durability). `backend/pyproject.toml` specifies `>=` bounds; pin with `pip freeze` for release builds.
