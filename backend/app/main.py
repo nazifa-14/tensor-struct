@@ -43,6 +43,7 @@ def create_stored_run(req: RunSubmitRequestSchema) -> StoredRunSchema:
         payload=req.payload,
         result={"accepted": True, "summary": f"Stored {req.run_kind} run"},
         weather_sha256=req.weather_sha256,
+        catalog_version=req.catalog_version,
         seed=req.seed,
         status="completed",
     )

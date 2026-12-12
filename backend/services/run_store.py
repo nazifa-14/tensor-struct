@@ -1,3 +1,4 @@
+from dataclasses import dataclass
 from concurrent.futures import Future, ThreadPoolExecutor
 from datetime import datetime, timezone
 import hashlib
@@ -7,9 +8,10 @@ from pathlib import Path
 from typing import Any, Callable
 import uuid
 
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, inspect, select
 from sqlalchemy.orm import sessionmaker
 
+from backend.catalog import load_material_catalog
 from backend.db.models import SimulationRunRecord
 from backend.schemas.runs import StoredRunSchema
 from engines.thermal_rc import THERMAL_RC_ENGINE_VERSION
@@ -22,6 +24,21 @@ ENGINE_VERSIONS: dict[str, str] = {
 }
 
 
+def _default_catalog_version() -> str:
+    try:
+        return load_material_catalog().version
+    except Exception:
+        return "1.0.0"
+
+
+@event.listens_for(SimulationRunRecord, "before_update")
+def _prevent_immutable_run_mutation(_mapper: Any, _connection: Any, target: SimulationRunRecord) -> None:
+    hist = inspect(target).attrs.status.history
+    prev_status = hist.deleted[0] if hist.deleted else target.status
+    if prev_status in {"completed", "failed"}:
+        raise ValueError(f"SimulationRunRecord {target.run_id} is immutable once {prev_status}")
+
+
 def compute_payload_sha256(payload: dict[str, Any]) -> str:
     canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -32,7 +49,9 @@ def _to_schema(rec: SimulationRunRecord) -> StoredRunSchema:
         run_id=rec.run_id,
         run_kind=rec.run_kind,
         input_sha256=rec.input_sha256,
+        output_sha256=rec.output_sha256,
         weather_sha256=rec.weather_sha256,
+        catalog_version=rec.catalog_version,
         engine_versions=rec.engine_versions,
         seed=rec.seed,
         is_scenario=rec.is_scenario,
@@ -66,18 +85,25 @@ class RunStore:
         payload: dict[str, Any],
         result: dict[str, Any],
         weather_sha256: str | None = None,
+        catalog_version: str | None = None,
         seed: int = 42,
         status: str = "completed",
         run_id: str | None = None,
     ) -> StoredRunSchema:
         rid = run_id or str(uuid.uuid4())
         input_sha = compute_payload_sha256(payload)
+        output_sha = compute_payload_sha256(result)
+        cat_ver = catalog_version or _default_catalog_version()
         with self._session_maker() as session:
+            if session.get(SimulationRunRecord, rid) is not None:
+                raise ValueError(f"Run {rid} already exists (immutable)")
             rec = SimulationRunRecord(
                 run_id=rid,
                 run_kind=run_kind,
                 input_sha256=input_sha,
+                output_sha256=output_sha,
                 weather_sha256=weather_sha256,
+                catalog_version=cat_ver,
                 engine_versions=dict(ENGINE_VERSIONS),
                 seed=seed,
                 is_scenario=True,
@@ -100,6 +126,7 @@ class RunStore:
                 raise ValueError(f"Run {run_id} is immutable once {rec.status}")
             rec.status = status
             rec.result_json = result
+            rec.output_sha256 = compute_payload_sha256(result)
             session.commit()
             session.refresh(rec)
             return _to_schema(rec)
@@ -117,6 +144,45 @@ class RunStore:
     @staticmethod
     def is_run_stale(run: StoredRunSchema) -> bool:
         return run.engine_versions.get("thermal_rc") != ENGINE_VERSIONS["thermal_rc"]
+
+
+@dataclass(frozen=True)
+class ReRunComparison:
+    original_run_id: str
+    rerun_run_id: str
+    identical_input_sha256: bool
+    identical_output_sha256: bool
+    identical_catalog_version: bool
+    identical_engine_versions: bool
+
+
+def rerun_and_compare(
+    store: RunStore,
+    original_run_id: str,
+    worker_fn: Callable[[dict[str, Any], int], dict[str, Any]],
+) -> ReRunComparison:
+    """Re-execute a stored run's payload & seed into a new immutable record and compare hashes."""
+    orig = store.get_run(original_run_id)
+    if orig is None:
+        raise KeyError(f"Unknown run_id: {original_run_id}")
+    new_result = worker_fn(orig.payload_json, orig.seed)
+    rerun = store.create_run(
+        run_kind=orig.run_kind,
+        payload=orig.payload_json,
+        result=new_result,
+        weather_sha256=orig.weather_sha256,
+        catalog_version=orig.catalog_version,
+        seed=orig.seed,
+        status="completed",
+    )
+    return ReRunComparison(
+        original_run_id=orig.run_id,
+        rerun_run_id=rerun.run_id,
+        identical_input_sha256=(orig.input_sha256 == rerun.input_sha256),
+        identical_output_sha256=(orig.output_sha256 == rerun.output_sha256),
+        identical_catalog_version=(orig.catalog_version == rerun.catalog_version),
+        identical_engine_versions=(orig.engine_versions == rerun.engine_versions),
+    )
 
 
 class LocalJobQueue:
