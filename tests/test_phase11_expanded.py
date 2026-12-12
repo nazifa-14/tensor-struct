@@ -41,7 +41,7 @@ def _dhaka_24h() -> list[RCHourlyInput]:
 
 
 def test_g1_golden_benchmark_and_multinode_rc():
-    report = run_g1_benchmark_file(ROOT / "data" / "benchmarks" / "ashrae140_case600_dhaka.json")
+    report = run_g1_benchmark_file(ROOT / "data" / "benchmarks" / "bestest_suite.v1.json")
     assert report.gate_g1_passed is True
     assert report.cvrmse_pct <= 30.0
     assert abs(report.nmbe_pct) <= 10.0

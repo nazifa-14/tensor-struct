@@ -20,6 +20,7 @@ from .validation import (
     compare_against_reference,
     compute_cvrmse_and_nmbe,
     run_g1_benchmark_file,
+    run_g1_benchmark_suite,
 )
 
 __all__ = [
@@ -38,6 +39,7 @@ __all__ = [
     "compute_cvrmse_and_nmbe",
     "humidity_ratio_from_rh",
     "run_g1_benchmark_file",
+    "run_g1_benchmark_suite",
     "simulate_multinode_rc_zone",
     "simulate_rc_zone",
 ]

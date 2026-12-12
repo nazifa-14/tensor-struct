@@ -31,9 +31,14 @@ class BenchmarkComparisonResult:
 class G1BenchmarkReport:
     case_id: str
     source: str
+    provenance_origin: str
+    is_held_out: bool
     n_hours: int
     cvrmse_pct: float
     nmbe_pct: float
+    peak_temp_error_k_delta: float
+    min_temp_error_k_delta: float
+    cooling_kwh_error: float | None
     gate_g1_passed: bool
     tolerance_cvrmse_pct: float
     tolerance_nmbe_pct: float
@@ -52,9 +57,8 @@ def compute_cvrmse_and_nmbe(predicted: list[float], observed: list[float]) -> tu
     return (rmse / mean_obs) * 100.0, (mbe / mean_obs) * 100.0
 
 
-def run_g1_benchmark_file(benchmark_path: Path) -> G1BenchmarkReport:
-    raw = json.loads(benchmark_path.read_text(encoding="utf-8"))
-    zp = raw["zone_params"]
+def _eval_single_case(case: dict, provenance_origin: str) -> G1BenchmarkReport:
+    zp = case["zone_params"]
     params = RCZoneParams(
         zone_id=zp["zone_id"],
         floor_area_m2=zp["floor_area_m2"],
@@ -65,9 +69,11 @@ def run_g1_benchmark_file(benchmark_path: Path) -> G1BenchmarkReport:
         thermal_capacitance_j_k=zp["thermal_capacitance_j_k"],
         internal_gains_w=zp.get("internal_gains_w", 0.0),
         infiltration_ach=zp.get("infiltration_ach", 0.5),
-        is_conditioned=False,
+        is_conditioned=zp.get("is_conditioned", False),
+        cooling_setpoint_degc=zp.get("cooling_setpoint_degc"),
+        max_cooling_capacity_w=zp.get("max_cooling_capacity_w", 0.0),
     )
-    hourly_ref = raw["hourly_reference"]
+    hourly_ref = case["hourly_reference"]
     inputs = [
         RCHourlyInput(
             timestamp_iso=h["timestamp_iso"],
@@ -78,22 +84,56 @@ def run_g1_benchmark_file(benchmark_path: Path) -> G1BenchmarkReport:
         for h in hourly_ref
     ]
     obs = [h["reference_indoor_degc"] for h in hourly_ref]
-    sim = simulate_rc_zone(params, inputs, initial_temp_degc=raw.get("initial_temp_degc", 24.0))
+    sim = simulate_rc_zone(params, inputs, initial_temp_degc=case.get("initial_temp_degc", 24.0))
     pred = [s.indoor_air_degc for s in sim.hourly]
+
     cvrmse, nmbe = compute_cvrmse_and_nmbe(pred, obs)
-    tol_cv = raw.get("tolerance_cvrmse_pct", 30.0)
-    tol_nmbe = raw.get("tolerance_nmbe_pct", 10.0)
-    passed = (cvrmse <= tol_cv) and (abs(nmbe) <= tol_nmbe)
+    peak_err = abs(max(pred) - max(obs))
+    min_err = abs(min(pred) - min(obs))
+
+    ref_cool = case.get("reference_cooling_kwh")
+    cool_err: float | None = None
+    cool_ok = True
+    if ref_cool is not None:
+        if sim.total_cooling_kwh is None:
+            cool_ok = False
+        else:
+            cool_err = abs(sim.total_cooling_kwh - ref_cool)
+            tol_cool = case.get("tolerance_cooling_kwh", 2.0)
+            cool_ok = cool_err <= tol_cool
+
+    tol_cv = case.get("tolerance_cvrmse_pct", 30.0)
+    tol_nmbe = case.get("tolerance_nmbe_pct", 10.0)
+    tol_peak = case.get("tolerance_peak_k_delta", 2.5)
+    passed = (cvrmse <= tol_cv) and (abs(nmbe) <= tol_nmbe) and (peak_err <= tol_peak) and cool_ok
+
     return G1BenchmarkReport(
-        case_id=raw["case_id"],
-        source=raw["source"],
+        case_id=case["case_id"],
+        source=case["source"],
+        provenance_origin=provenance_origin,
+        is_held_out=bool(case.get("is_held_out", False)),
         n_hours=len(obs),
         cvrmse_pct=cvrmse,
         nmbe_pct=nmbe,
+        peak_temp_error_k_delta=peak_err,
+        min_temp_error_k_delta=min_err,
+        cooling_kwh_error=cool_err,
         gate_g1_passed=passed,
         tolerance_cvrmse_pct=tol_cv,
         tolerance_nmbe_pct=tol_nmbe,
     )
+
+
+def run_g1_benchmark_suite(benchmark_path: Path) -> list[G1BenchmarkReport]:
+    raw = json.loads(benchmark_path.read_text(encoding="utf-8"))
+    origin = raw.get("provenance", {}).get("data_origin", "unspecified")
+    if "cases" in raw:
+        return [_eval_single_case(c, origin) for c in raw["cases"]]
+    return [_eval_single_case(raw, origin)]
+
+
+def run_g1_benchmark_file(benchmark_path: Path) -> G1BenchmarkReport:
+    return run_g1_benchmark_suite(benchmark_path)[0]
 
 
 def compare_against_reference(
