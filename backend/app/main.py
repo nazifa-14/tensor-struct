@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from backend.schemas.runs import RunSubmitRequestSchema, StoredRunSchema
+from backend.services.gates_service import evaluate_g1_to_g4_gates
 from backend.services.run_store import RunStore
 
 
@@ -32,6 +33,11 @@ def get_run_store() -> RunStore:
 @app.get("/health", response_model=HealthResponse)
 def health() -> HealthResponse:
     return HealthResponse()
+
+
+@app.get("/api/v1/gates")
+def get_gates_status() -> dict:
+    return evaluate_g1_to_g4_gates()
 
 
 @app.post("/api/v1/runs", response_model=StoredRunSchema, status_code=201)

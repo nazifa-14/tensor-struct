@@ -24,6 +24,12 @@ export default function HomePage() {
   const [selectedMockId, setSelectedMockId] = useState<string>("mock-bundle");
   const [storedRuns, setStoredRuns] = useState<StoredRun[]>([]);
   const [selectedRunId, setSelectedRunId] = useState<string>("");
+  const [gates, setGates] = useState<Record<string, { name: string; status: string; detail: string }>>({
+    G1: { name: "Thermal Physics & BESTEST", status: "unverified", detail: "Backend offline" },
+    G2: { name: "Budget-Aware Optimization", status: "unverified", detail: "Backend offline" },
+    G3: { name: "Surrogate Physics Gate", status: "unverified", detail: "Backend offline" },
+    G4: { name: "Agent Numeric Guard", status: "unverified", detail: "Backend offline" },
+  });
   const [apiStatus, setApiStatus] = useState<string>("Illustrative mock-data mode");
   const [geometryDraft, setGeometryDraft] = useState<GeometryDraftState>({
     zoneName: "Dhaka Walkup Living Zone",
@@ -48,6 +54,14 @@ export default function HomePage() {
       .catch(() => {
         setApiStatus("Illustrative mock-data mode (start FastAPI run store for persisted outputs)");
       });
+    fetch(`${apiUrl}/api/v1/gates`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data && data.gates) {
+          setGates(data.gates);
+        }
+      })
+      .catch(() => {});
   }, []);
 
   const selectedOption =
@@ -199,6 +213,22 @@ ${selectedRun ? `<p><strong>Run ID:</strong> ${selectedRun.run_id} | <strong>Inp
       </div>
 
       <GeometryEditor draft={geometryDraft} onChange={setGeometryDraft} />
+
+      <section className="card" style={{ marginTop: "1.25rem" }}>
+        <h2 style={{ marginTop: 0, fontSize: "1.05rem" }}>Validation Gates (G1–G4)</h2>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "0.75rem" }}>
+          {Object.entries(gates).map(([gid, g]) => (
+            <div key={gid} style={{ padding: "0.65rem", borderRadius: "8px", background: "var(--surface-sand)", border: "1px solid var(--border-stone)" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <strong>{gid}</strong>
+                <span className={g.status === "passed" ? "badge" : "badge badge-warn"}>{g.status}</span>
+              </div>
+              <div style={{ fontSize: "0.82rem", marginTop: "0.3rem" }}>{g.name}</div>
+              <div style={{ fontSize: "0.75rem", color: "var(--ink-muted)", marginTop: "0.2rem" }}>{g.detail}</div>
+            </div>
+          ))}
+        </div>
+      </section>
     </main>
   );
 }

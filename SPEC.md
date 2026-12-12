@@ -70,13 +70,14 @@
   - Thin `backend/schemas/floorplan.py` + `backend/services/floorplan_service.py`.
   - *Gate*: Missing-scale refusal, ambiguity flagging, unconfirmed vs. confirmed geometry gate, adjacency/WWR integration, and `engines/` boundary tests pass.
 - **Phase 11 — G1 Benchmarks, Multi-Node RC, Run Store & CI (Complete)**:
-  - `engines/thermal_rc/multinode.py` (2R2C air + heavy RCC envelope mass solver) + `data/benchmarks/ashrae140_case600_dhaka.json` + `scripts/run_golden_benchmarks.py` (Gate G1 `cvrmse_pct` & `nmbe_pct`).
-  - `backend/services/run_store.py` (`RunStore` + `LocalJobQueue` without Docker/Redis) and FastAPI `/api/v1/runs` endpoints in `backend/app/main.py`.
+  - `engines/thermal_rc/multinode.py` (2R2C air + heavy RCC envelope mass solver) + `data/benchmarks/bestest_suite.v1.json` (with held-out `BESTEST-HELD-OUT-900-CTRL`) + `scripts/run_golden_benchmarks.py` (Gate G1 `cvrmse_pct` & `nmbe_pct`).
+  - Immutable `RunStore` (`input_sha256`, `output_sha256`, `catalog_version`, `engine_versions`, ORM `before_update` guard, `rerun_and_compare`) + `LocalJobQueue` + FastAPI `/api/v1/runs`, `/api/v1/runs/{run_id}/report`, `/api/v1/gates`.
   - `.github/workflows/ci.yml` running `pytest -q --tb=short` + Gate G1 benchmarks.
-- **Phase 12 — Review Gap Hardening (Complete)**:
-  - Guideline 14 `cvrmse_pct`/`nmbe_pct` in held-out calibration; `compute_wind_stack_ach` with occupant `window_open_frac`; `percentile` (`P90`) robust optimization mode; ASHRAE 55 `10–33.5 °C` applicability flag; `parse_occupancy_grid_geometry` + `evaluate_floorplan_against_ground_truth`; explicit latent-load limitation.
-- **Phase 13 — Frontend & Decision UI (Complete — Mock-Data First)**:
-  - `frontend/` creamy beige theme (`#F7F3EB`), cement-droplet motif, Pareto/scenario controls, JSON report export, and illustrative 3D envelope preview (`BuildingDemo3D`) badged as mock-data when no stored run is loaded.
+- **Phase 12 — Review Gap Hardening & Task Agent (Complete)**:
+  - Guideline 14 `cvrmse_pct`/`nmbe_pct` in held-out calibration; `compute_wind_stack_ach` + occupant `window_open_frac_bounds`; `percentile` (`P90`) robust optimization mode; ASHRAE 55 `> 33.5 °C` setpoint fallback; `parse_occupancy_grid_geometry` + `held_out_floorplans.v1.json`; explicit latent-load limitation.
+  - `backend/agent/` (`AgentToolRegistry`, `AgentSession` allow-list & step/time budgets, `StructuredClaim`, `verify_structured_claims`, `detect_ungrounded_prose_numbers` — Gate G4).
+- **Phase 13 — Frontend, Gate Dashboard & Hardening (Complete)**:
+  - `frontend/` creamy beige theme (`#F7F3EB`), cement-droplet motif, `/api/v1/runs` + `/api/v1/gates` (`G1`–`G4` status), `GeometryEditor`, JSON/HTML engineering report export, illustrative-badged `BuildingDemo3D`, and bounded property/fuzz tests.
 
 ## Open ADRs
 - **ADR-001 (RC Calibration Tolerance)**: Define acceptable RMSE / peak-temp `_k_delta` error bounds between RC production solver and EnergyPlus reference runs per archetype.
