@@ -61,7 +61,11 @@
   - Pure `engines/calibration/` (`sensors.py` CSV validation with explicit gap/missingness flags and zero silent interpolation, `bayesian.py` deterministic grid-Bayesian 3-parameter RC calibration, `evaluation.py` strict held-out out-of-sample `rmse_degc`/`mae_degc`/`bias_k_delta`/`coverage_80_frac`).
   - Thin `backend/schemas/calibration.py` + `backend/services/calibration_service.py`.
   - *Gate*: CSV validation/missingness, Bayesian convergence, held-out out-of-sample skill improvement, and `engines/` boundary tests pass.
-- **Phase 9 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
+- **Phase 9 — Surrogates & Gate G3 (Complete)**:
+  - Pure `engines/surrogates/` (`model.py` deterministic ridge surrogate trained on RC samples with `[p10, pred, p90]` intervals and `TrainingDomainBounds`, `gate.py` mandatory Gate G3 physics re-check on `OUT_OF_DOMAIN`, `HIGH_UNCERTAINTY`, `TOP_CANDIDATE_RECHECK`, or `FORCED_AUDIT`).
+  - Thin `backend/schemas/surrogate.py` + `backend/services/surrogate_service.py`.
+  - *Gate G3*: Surrogate outputs never bypass physics for top candidates or out-of-domain inputs; uncertainty intervals, fallback flags, `scenario_not_forecast` tags, and `engines/` boundary verified.
+- **Phase 10 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
   - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
 
 ## Open ADRs
