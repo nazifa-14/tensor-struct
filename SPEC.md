@@ -65,7 +65,11 @@
   - Pure `engines/surrogates/` (`model.py` deterministic ridge surrogate trained on RC samples with `[p10, pred, p90]` intervals and `TrainingDomainBounds`, `gate.py` mandatory Gate G3 physics re-check on `OUT_OF_DOMAIN`, `HIGH_UNCERTAINTY`, `TOP_CANDIDATE_RECHECK`, or `FORCED_AUDIT`).
   - Thin `backend/schemas/surrogate.py` + `backend/services/surrogate_service.py`.
   - *Gate G3*: Surrogate outputs never bypass physics for top candidates or out-of-domain inputs; uncertainty intervals, fallback flags, `scenario_not_forecast` tags, and `engines/` boundary verified.
-- **Phase 10 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
+- **Phase 10 — Floor-Plan CV (Complete)**:
+  - Pure `engines/floorplan_cv/` (`extractor.py` deterministic occupancy-grid room/opening extraction with explicit `MISSING_OR_INVALID_SCALE`, `NON_RECTANGULAR_ROOM_APPROXIMATION`, and `LOW_CONFIDENCE_TINY_ROOM` ambiguity flags; `draft_builder.py` converts extractions into unconfirmed `GeometryProposal` drafts requiring explicit human confirmation/scale overrides).
+  - Thin `backend/schemas/floorplan.py` + `backend/services/floorplan_service.py`.
+  - *Gate*: Missing-scale refusal, ambiguity flagging, unconfirmed vs. confirmed geometry gate, adjacency/WWR integration, and `engines/` boundary tests pass.
+- **Phase 11 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
   - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
 
 ## Open ADRs
