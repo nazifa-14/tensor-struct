@@ -3,10 +3,44 @@ from pathlib import Path
 import shutil
 from typing import Any, Literal
 
-from engines.thermal_rc import run_g1_benchmark_suite
+from engines.surrogates import train_rc_surrogate, verify_surrogate_with_physics
+from engines.thermal_rc import (
+    THERMAL_RC_ENGINE_VERSION,
+    RCHourlyInput,
+    RCZoneParams,
+    run_g1_benchmark_suite,
+)
 
 GateStatusValue = Literal["passed", "partial", "pending", "unverified"]
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def _verify_2r2c_g3_freshness() -> bool:
+    params = RCZoneParams("g3-2r2c-check", 80.0, 240.0, 240.0, 50.0, 6.0, 12_000_000.0)
+    inputs = [
+        RCHourlyInput(
+            timestamp_iso=f"2025-05-15T{hr:02d}:00:00",
+            outdoor_dry_bulb_degc=28.0 + (4.0 if 10 <= hr <= 16 else 0.0),
+            outdoor_humidity_ratio_kg_kg=0.015,
+            solar_irradiance_w_m2=600.0 if 9 <= hr <= 15 else 0.0,
+        )
+        for hr in range(8)
+    ]
+    model = train_rc_surrogate(params, inputs, n_samples=10, seed=42, rc_model_type="2R2C")
+    res = verify_surrogate_with_physics(
+        model,
+        params,
+        inputs,
+        opaque_ua_w_k=240.0,
+        solar_gain_factor_m2=6.0,
+        infiltration_ach=0.5,
+        expected_engine_version=THERMAL_RC_ENGINE_VERSION,
+    )
+    return (
+        res.physics_rechecked
+        and "STALE_ENGINE_VERSION" not in res.triggers
+        and model.provenance.rc_model_type == "2R2C"
+    )
 
 
 def evaluate_g1_to_g4_gates() -> dict[str, Any]:
@@ -36,15 +70,19 @@ def evaluate_g1_to_g4_gates() -> dict[str, Any]:
     g2_ok = (ROOT / "engines" / "optimization" / "multiobjective.py").exists() and (
         ROOT / "tests" / "test_phase6_optimization.py"
     ).exists()
-    g3_ok = (ROOT / "engines" / "surrogates" / "gate.py").exists() and (
-        ROOT / "tests" / "test_phase9_surrogates.py"
-    ).exists()
+    g3_ok = (
+        (ROOT / "engines" / "surrogates" / "gate.py").exists()
+        and (ROOT / "tests" / "test_phase9_surrogates.py").exists()
+        and _verify_2r2c_g3_freshness()
+    )
     g4_ok = (ROOT / "backend" / "agent" / "validator.py").exists() and (
         ROOT / "tests" / "test_phase12_agent_adversarial.py"
     ).exists()
 
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "engine_version": THERMAL_RC_ENGINE_VERSION,
+        "rc_model_types_verified": ["1R1C", "2R2C"],
         "gates": {
             "G1": {
                 "name": "Thermal Physics & BESTEST Calibration",

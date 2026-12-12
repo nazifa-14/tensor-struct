@@ -20,7 +20,7 @@ Climate-adaptive building intelligence for physics-based thermal simulation and 
 python -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -e "backend[dev]"
 ```
-Set `DATABASE_URL` / `REDIS_URL` in `.env` (see `.env.example`) when using Postgres/Redis.
+Set `DATABASE_URL` / `REDIS_URL` in `.env` (see `.env.example`) when using Postgres/Redis. Local `RunStore` defaults to SQLite (`data/tensorstruct_runs.db`) in WAL mode with `busy_timeout=5000ms` and `BEFORE UPDATE/DELETE` immutability triggers; Alembic (`backend/alembic/`) manages Postgres/PostGIS migrations.
 
 ## Progress (Through Phase 3)
 - **Phase 1**: Foundation, v2 schemas/units, BDT catalog, DB models + Alembic.

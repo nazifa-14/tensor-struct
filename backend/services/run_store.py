@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any, Callable
 import uuid
 
-from sqlalchemy import create_engine, event, inspect, select
+from sqlalchemy import create_engine, event, inspect, select, text
 from sqlalchemy.orm import sessionmaker
 
 from backend.catalog import load_material_catalog
@@ -76,6 +76,33 @@ class RunStore:
             connect_args={"check_same_thread": False} if db_url.startswith("sqlite") else {},
         )
         SimulationRunRecord.__table__.create(self.engine, checkfirst=True)
+        if self.engine.dialect.name == "sqlite":
+            with self.engine.begin() as conn:
+                conn.execute(text("PRAGMA journal_mode=WAL;"))
+                conn.execute(text("PRAGMA busy_timeout=5000;"))
+                conn.execute(
+                    text(
+                        """
+                        CREATE TRIGGER IF NOT EXISTS prevent_simulation_runs_update
+                        BEFORE UPDATE ON simulation_runs
+                        WHEN OLD.status IN ('completed', 'failed')
+                        BEGIN
+                            SELECT RAISE(ABORT, 'simulation_runs record is immutable once finalized');
+                        END;
+                        """
+                    )
+                )
+                conn.execute(
+                    text(
+                        """
+                        CREATE TRIGGER IF NOT EXISTS prevent_simulation_runs_delete
+                        BEFORE DELETE ON simulation_runs
+                        BEGIN
+                            SELECT RAISE(ABORT, 'simulation_runs is append-only; delete forbidden');
+                        END;
+                        """
+                    )
+                )
         self._session_maker = sessionmaker(bind=self.engine, autoflush=False, expire_on_commit=False)
 
     def create_run(
@@ -144,6 +171,33 @@ class RunStore:
     @staticmethod
     def is_run_stale(run: StoredRunSchema) -> bool:
         return run.engine_versions.get("thermal_rc") != ENGINE_VERSIONS["thermal_rc"]
+
+    @staticmethod
+    def verify_run_freshness(run: StoredRunSchema) -> dict[str, Any]:
+        expected_cat = _default_catalog_version()
+        stale_engine = run.engine_versions.get("thermal_rc") != ENGINE_VERSIONS["thermal_rc"]
+        stale_catalog = run.catalog_version != expected_cat
+        return {
+            "is_fresh": not (stale_engine or stale_catalog),
+            "stale_engine": stale_engine,
+            "stale_catalog": stale_catalog,
+            "expected_thermal_rc_version": ENGINE_VERSIONS["thermal_rc"],
+            "expected_catalog_version": expected_cat,
+        }
+
+    def backend_info(self) -> dict[str, str]:
+        dialect = self.engine.dialect.name
+        if dialect == "sqlite":
+            return {
+                "dialect": "sqlite",
+                "concurrency_mode": "wal_busy_timeout_5000ms",
+                "schema_note": "Auto-created simulation_runs table with BEFORE UPDATE/DELETE triggers; Alembic targets Postgres/PostGIS",
+            }
+        return {
+            "dialect": dialect,
+            "concurrency_mode": "server_mvcc",
+            "schema_note": "Managed via Alembic migrations",
+        }
 
 
 @dataclass(frozen=True)
