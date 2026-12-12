@@ -69,8 +69,14 @@
   - Pure `engines/floorplan_cv/` (`extractor.py` deterministic occupancy-grid room/opening extraction with explicit `MISSING_OR_INVALID_SCALE`, `NON_RECTANGULAR_ROOM_APPROXIMATION`, and `LOW_CONFIDENCE_TINY_ROOM` ambiguity flags; `draft_builder.py` converts extractions into unconfirmed `GeometryProposal` drafts requiring explicit human confirmation/scale overrides).
   - Thin `backend/schemas/floorplan.py` + `backend/services/floorplan_service.py`.
   - *Gate*: Missing-scale refusal, ambiguity flagging, unconfirmed vs. confirmed geometry gate, adjacency/WWR integration, and `engines/` boundary tests pass.
-- **Phase 11 — Frontend & Decision UI (Next)**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
-  - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
+- **Phase 11 — G1 Benchmarks, Multi-Node RC, Run Store & CI (Complete)**:
+  - `engines/thermal_rc/multinode.py` (2R2C air + heavy RCC envelope mass solver) + `data/benchmarks/ashrae140_case600_dhaka.json` + `scripts/run_golden_benchmarks.py` (Gate G1 `cvrmse_pct` & `nmbe_pct`).
+  - `backend/services/run_store.py` (`RunStore` + `LocalJobQueue` without Docker/Redis) and FastAPI `/api/v1/runs` endpoints in `backend/app/main.py`.
+  - `.github/workflows/ci.yml` running `pytest -q --tb=short` + Gate G1 benchmarks.
+- **Phase 12 — Review Gap Hardening (Complete)**:
+  - Guideline 14 `cvrmse_pct`/`nmbe_pct` in held-out calibration; `compute_wind_stack_ach` with occupant `window_open_frac`; `percentile` (`P90`) robust optimization mode; ASHRAE 55 `10–33.5 °C` applicability flag; `parse_occupancy_grid_geometry` + `evaluate_floorplan_against_ground_truth`; explicit latent-load limitation.
+- **Phase 13 — Frontend & Decision UI (Complete — Mock-Data First)**:
+  - `frontend/` creamy beige theme (`#F7F3EB`), cement-droplet motif, Pareto/scenario controls, JSON report export, and illustrative 3D envelope preview (`BuildingDemo3D`) badged as mock-data when no stored run is loaded.
 
 ## Open ADRs
 - **ADR-001 (RC Calibration Tolerance)**: Define acceptable RMSE / peak-temp `_k_delta` error bounds between RC production solver and EnergyPlus reference runs per archetype.

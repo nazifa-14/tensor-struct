@@ -1,0 +1,77 @@
+:root {
+  --bg-cream: #f7f3eb;
+  --surface-sand: #efe8da;
+  --surface-card: #fbf8f2;
+  --border-stone: #d9cfc0;
+  --ink-primary: #2e2923;
+  --ink-muted: #6c6256;
+  --accent-cement: #8e7f6b;
+  --accent-terracotta: #b56547;
+  --accent-sage: #5c7662;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  background-color: var(--bg-cream);
+  color: var(--ink-primary);
+  background-image: radial-gradient(circle at 18px 18px, rgba(142, 127, 107, 0.08) 2px, transparent 0);
+  background-size: 36px 36px;
+}
+
+.container {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 2rem 1.25rem 4rem;
+}
+
+.card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-stone);
+  border-radius: 14px;
+  padding: 1.25rem;
+  box-shadow: 0 4px 14px rgba(46, 41, 35, 0.04);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: var(--surface-sand);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-stone);
+}
+
+.badge-warn {
+  background: #f5e6dc;
+  color: #7c381f;
+  border-color: #e2baa6;
+}
+
+.btn {
+  background: var(--ink-primary);
+  color: var(--bg-cream);
+  border: none;
+  border-radius: 8px;
+  padding: 0.55rem 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-secondary {
+  background: var(--surface-sand);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-stone);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+}

@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "tensor-struct",
-  description: "Climate-adaptive building intelligence for passive-cooling optimization",
+  title: "tensor-struct | Climate-Adaptive Building Intelligence",
+  description: "Physics-based thermal simulation and budget-aware passive-cooling optimization",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
