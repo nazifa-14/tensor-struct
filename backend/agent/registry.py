@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import time
 from typing import Any, Callable
 
 
@@ -50,3 +51,46 @@ class AgentToolRegistry:
             return ToolDispatchResult(tool_name=name, ok=True, output=out)
         except Exception as exc:
             return ToolDispatchResult(tool_name=name, ok=False, output={}, error=str(exc))
+
+
+@dataclass(frozen=True)
+class AgentExecutionBudget:
+    max_steps: int = 10
+    max_seconds: float = 30.0
+    allowed_tools: frozenset[str] | None = None
+
+
+class AgentSession:
+    """Bounded agent execution session enforcing allow-list, step, and time budgets."""
+
+    def __init__(self, registry: AgentToolRegistry, budget: AgentExecutionBudget) -> None:
+        self.registry = registry
+        self.budget = budget
+        self.steps_used = 0
+        self._start_time = time.monotonic()
+
+    def call_tool(self, name: str, args: dict[str, Any]) -> ToolDispatchResult:
+        if self.budget.allowed_tools is not None and name not in self.budget.allowed_tools:
+            return ToolDispatchResult(
+                tool_name=name,
+                ok=False,
+                output={},
+                error=f"Tool '{name}' not in allow-list",
+            )
+        if self.steps_used >= self.budget.max_steps:
+            return ToolDispatchResult(
+                tool_name=name,
+                ok=False,
+                output={},
+                error=f"Step budget exceeded ({self.budget.max_steps})",
+            )
+        elapsed = time.monotonic() - self._start_time
+        if elapsed > self.budget.max_seconds:
+            return ToolDispatchResult(
+                tool_name=name,
+                ok=False,
+                output={},
+                error=f"Time budget exceeded ({self.budget.max_seconds}s)",
+            )
+        self.steps_used += 1
+        return self.registry.dispatch(name, args)
