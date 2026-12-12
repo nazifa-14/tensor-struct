@@ -3,6 +3,7 @@ import math
 
 RHO_AIR_KG_M3 = 1.2
 CP_AIR_J_KGK = 1005.0
+THERMAL_RC_ENGINE_VERSION = "0.2.0"
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,16 @@
 from dataclasses import dataclass
 import math
 import random
+from typing import Literal
 
-from engines.thermal_rc import RCHourlyInput, RCZoneParams, simulate_rc_zone
+from engines.thermal_rc import (
+    THERMAL_RC_ENGINE_VERSION,
+    MultiNodeRCParams,
+    RCHourlyInput,
+    RCZoneParams,
+    simulate_multinode_rc_zone,
+    simulate_rc_zone,
+)
 
 FEATURE_NAMES = (
     "opaque_ua_w_k",
@@ -22,6 +30,8 @@ class TrainingDomainBounds:
 @dataclass(frozen=True)
 class SurrogateProvenance:
     model_id: str
+    rc_model_type: Literal["1R1C", "2R2C"]
+    engine_version: str
     n_training_samples: int
     train_rmse_k_delta: float
     residual_std_k_delta: float
@@ -29,6 +39,27 @@ class SurrogateProvenance:
     domain_bounds: TrainingDomainBounds
     assumptions: tuple[str, ...]
     limitations: tuple[str, ...]
+
+
+def rc_params_to_multinode(p: RCZoneParams) -> MultiNodeRCParams:
+    """Convert 1R1C zone params to 2R2C air/envelope-mass split (10%/90% capacitance)."""
+    return MultiNodeRCParams(
+        zone_id=p.zone_id,
+        floor_area_m2=p.floor_area_m2,
+        volume_m3=p.volume_m3,
+        h_ext_to_mass_w_k=p.opaque_ua_w_k,
+        h_mass_to_air_w_k=max(50.0, p.opaque_ua_w_k * 1.5),
+        h_glazing_w_k=p.glazing_ua_w_k,
+        solar_gain_to_air_m2=p.solar_gain_factor_m2 * 0.25,
+        solar_gain_to_mass_m2=p.solar_gain_factor_m2 * 0.75,
+        air_capacitance_j_k=max(100_000.0, p.thermal_capacitance_j_k * 0.1),
+        mass_capacitance_j_k=max(500_000.0, p.thermal_capacitance_j_k * 0.9),
+        internal_gains_w=p.internal_gains_w,
+        infiltration_ach=p.infiltration_ach,
+        is_conditioned=p.is_conditioned,
+        cooling_setpoint_degc=p.cooling_setpoint_degc,
+        max_cooling_capacity_w=p.max_cooling_capacity_w,
+    )
 
 
 @dataclass(frozen=True)
@@ -126,10 +157,11 @@ def train_rc_surrogate(
     n_samples: int = 24,
     seed: int = 42,
     model_id: str = "rc_surrogate_v1",
+    rc_model_type: Literal["1R1C", "2R2C"] = "1R1C",
     ridge_lambda: float = 1e-3,
     initial_temp_degc: float = 26.0,
 ) -> SurrogateModel:
-    """Train deterministic ridge surrogate from bounded RC physics samples."""
+    """Train deterministic ridge surrogate from bounded 1R1C or 2R2C RC physics samples."""
     if n_samples < 8:
         raise ValueError("n_samples must be >= 8")
 
@@ -173,9 +205,17 @@ def train_rc_surrogate(
             )
             for i in base_inputs
         ]
-        sim = simulate_rc_zone(p, inps, initial_temp_degc=initial_temp_degc)
+        if rc_model_type == "2R2C":
+            sim_peak = simulate_multinode_rc_zone(
+                rc_params_to_multinode(p),
+                inps,
+                initial_air_degc=initial_temp_degc,
+                initial_mass_degc=initial_temp_degc,
+            ).peak_indoor_degc
+        else:
+            sim_peak = simulate_rc_zone(p, inps, initial_temp_degc=initial_temp_degc).peak_indoor_degc
         raw_x.append((ua, sol, ach, off))
-        targets.append(sim.peak_indoor_degc)
+        targets.append(sim_peak)
 
     n_feat = len(FEATURE_NAMES)
     means = tuple(sum(r[j] for r in raw_x) / n_samples for j in range(n_feat))
@@ -208,6 +248,8 @@ def train_rc_surrogate(
 
     provenance = SurrogateProvenance(
         model_id=model_id,
+        rc_model_type=rc_model_type,
+        engine_version=THERMAL_RC_ENGINE_VERSION,
         n_training_samples=n_samples,
         train_rmse_k_delta=rmse,
         residual_std_k_delta=resid_std,

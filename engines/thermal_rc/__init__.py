@@ -5,6 +5,7 @@ from .multinode import (
     simulate_multinode_rc_zone,
 )
 from .network import (
+    THERMAL_RC_ENGINE_VERSION,
     RCHourlyInput,
     RCHourlyState,
     RCSimulationResult,
@@ -34,6 +35,7 @@ __all__ = [
     "RCSimulationResult",
     "RCZoneParams",
     "ReferenceCaseBenchmark",
+    "THERMAL_RC_ENGINE_VERSION",
     "ashrae140_case600_hook",
     "compare_against_reference",
     "compute_cvrmse_and_nmbe",

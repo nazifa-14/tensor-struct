@@ -1,9 +1,15 @@
 from dataclasses import dataclass
 import math
 
-from engines.thermal_rc import RCHourlyInput, RCZoneParams, compute_cvrmse_and_nmbe, simulate_rc_zone
+from engines.thermal_rc import (
+    THERMAL_RC_ENGINE_VERSION,
+    RCHourlyInput,
+    RCZoneParams,
+    compute_cvrmse_and_nmbe,
+    simulate_rc_zone,
+)
 
-from .bayesian import CalibrationResult
+from .bayesian import CalibrationResult, _sim_hourly_temps
 from .sensors import SensorDataset
 
 
@@ -30,9 +36,18 @@ def evaluate_held_out_calibration(
     sensor_dataset: SensorDataset,
     *,
     train_end_idx: int,
+    expected_engine_version: str = THERMAL_RC_ENGINE_VERSION,
+    strict_version: bool = True,
     initial_temp_degc: float = 26.0,
 ) -> HeldOutEvaluationResult:
     """Evaluate calibrated parameters strictly on held-out out-of-sample sensor observations."""
+    flags = list(sensor_dataset.quality_flags)
+    if calibration.engine_version != expected_engine_version:
+        if strict_version:
+            raise ValueError(
+                f"Stale calibration engine_version '{calibration.engine_version}' != '{expected_engine_version}'"
+            )
+        flags.append("STALE_ENGINE_VERSION")
     if not (0 < train_end_idx < len(hourly_inputs)):
         raise ValueError("train_end_idx must split hourly_inputs into non-empty train and held-out slices")
 
@@ -47,9 +62,9 @@ def evaluate_held_out_calibration(
     if not held_indices:
         raise ValueError("No non-missing aligned sensor observations in held-out slice")
 
-    base_sim = simulate_rc_zone(base_params, hourly_inputs, initial_temp_degc=initial_temp_degc)
-    cal_sim = simulate_rc_zone(
-        calibration.calibrated_params, hourly_inputs, initial_temp_degc=initial_temp_degc
+    base_temps = _sim_hourly_temps(base_params, hourly_inputs, calibration.rc_model_type, initial_temp_degc)
+    cal_temps = _sim_hourly_temps(
+        calibration.calibrated_params, hourly_inputs, calibration.rc_model_type, initial_temp_degc
     )
 
     # Construct 80% predictive interval from posterior UA/solar p10-p90 bounds + train residual
@@ -97,8 +112,8 @@ def evaluate_held_out_calibration(
     for idx in held_indices:
         ts = hourly_inputs[idx].timestamp_iso
         obs = obs_by_ts[ts]
-        pred = cal_sim.hourly[idx].indoor_air_degc
-        base_pred = base_sim.hourly[idx].indoor_air_degc
+        pred = cal_temps[idx]
+        base_pred = base_temps[idx]
         preds.append(pred)
         obs_vals.append(obs)
         errs.append(pred - obs)
@@ -129,7 +144,7 @@ def evaluate_held_out_calibration(
         coverage_80_pct=cov_frac * 100.0,
         baseline_rmse_degc=base_rmse,
         skill_improvement_pct=skill_pct,
-        quality_flags=sensor_dataset.quality_flags,
+        quality_flags=tuple(dict.fromkeys(flags)),
         limitations=(
             "Predictive interval combines parameter p10/p90 envelope with +/-1.28*train_rmse residual margin",
         ),

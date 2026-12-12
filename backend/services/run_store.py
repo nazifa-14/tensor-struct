@@ -12,9 +12,10 @@ from sqlalchemy.orm import sessionmaker
 
 from backend.db.models import SimulationRunRecord
 from backend.schemas.runs import StoredRunSchema
+from engines.thermal_rc import THERMAL_RC_ENGINE_VERSION
 
 ENGINE_VERSIONS: dict[str, str] = {
-    "thermal_rc": "0.2.0",
+    "thermal_rc": THERMAL_RC_ENGINE_VERSION,
     "optimization": "0.2.0",
     "calibration": "0.2.0",
     "surrogate": "0.2.0",
@@ -112,6 +113,10 @@ class RunStore:
         with self._session_maker() as session:
             stmt = select(SimulationRunRecord).order_by(SimulationRunRecord.created_at.desc()).limit(limit)
             return [_to_schema(r) for r in session.scalars(stmt).all()]
+
+    @staticmethod
+    def is_run_stale(run: StoredRunSchema) -> bool:
+        return run.engine_versions.get("thermal_rc") != ENGINE_VERSIONS["thermal_rc"]
 
 
 class LocalJobQueue:

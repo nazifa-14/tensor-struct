@@ -1,15 +1,22 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from engines.thermal_rc import RCHourlyInput, RCZoneParams, simulate_rc_zone
+from engines.thermal_rc import (
+    THERMAL_RC_ENGINE_VERSION,
+    RCHourlyInput,
+    RCZoneParams,
+    simulate_multinode_rc_zone,
+    simulate_rc_zone,
+)
 
-from .model import SurrogateModel, SurrogatePrediction
+from .model import SurrogateModel, SurrogatePrediction, rc_params_to_multinode
 
 VerificationTrigger = Literal[
     "OUT_OF_DOMAIN",
     "HIGH_UNCERTAINTY",
     "TOP_CANDIDATE_RECHECK",
     "FORCED_AUDIT",
+    "STALE_ENGINE_VERSION",
 ]
 
 
@@ -41,6 +48,7 @@ def verify_surrogate_with_physics(
     uncertainty_threshold_k_delta: float = 1.0,
     is_top_candidate: bool = True,
     force_recheck: bool = False,
+    expected_engine_version: str = THERMAL_RC_ENGINE_VERSION,
     initial_temp_degc: float = 26.0,
 ) -> VerifiedSurrogateResult:
     """Gate G3: mandatory physics re-check for OOD, high-uncertainty, or top candidates."""
@@ -52,6 +60,8 @@ def verify_surrogate_with_physics(
     )
 
     triggers: list[VerificationTrigger] = []
+    if pred.provenance.engine_version != expected_engine_version:
+        triggers.append("STALE_ENGINE_VERSION")
     if pred.is_out_of_domain:
         triggers.append("OUT_OF_DOMAIN")
     if pred.uncertainty_k_delta > uncertainty_threshold_k_delta:
@@ -92,9 +102,23 @@ def verify_surrogate_with_physics(
             )
             for i in base_inputs
         ]
-        physics_peak = simulate_rc_zone(p, inps, initial_temp_degc=initial_temp_degc).peak_indoor_degc
+        if pred.provenance.rc_model_type == "2R2C":
+            physics_peak = simulate_multinode_rc_zone(
+                rc_params_to_multinode(p),
+                inps,
+                initial_air_degc=initial_temp_degc,
+                initial_mass_degc=initial_temp_degc,
+            ).peak_indoor_degc
+        else:
+            physics_peak = simulate_rc_zone(
+                p, inps, initial_temp_degc=initial_temp_degc
+            ).peak_indoor_degc
         err_k = abs(pred.predicted_peak_degc - physics_peak)
-        used_fallback = pred.is_out_of_domain or (err_k > uncertainty_threshold_k_delta)
+        used_fallback = (
+            pred.is_out_of_domain
+            or ("STALE_ENGINE_VERSION" in triggers)
+            or (err_k > uncertainty_threshold_k_delta)
+        )
         final_peak = physics_peak
         confidence = 0.85 if not used_fallback else 0.78
     else:

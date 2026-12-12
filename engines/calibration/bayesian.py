@@ -1,7 +1,15 @@
 from dataclasses import dataclass
 import math
+from typing import Literal
 
-from engines.thermal_rc import RCHourlyInput, RCZoneParams, simulate_rc_zone
+from engines.thermal_rc import (
+    THERMAL_RC_ENGINE_VERSION,
+    MultiNodeRCParams,
+    RCHourlyInput,
+    RCZoneParams,
+    simulate_multinode_rc_zone,
+    simulate_rc_zone,
+)
 
 from .sensors import SensorDataset
 
@@ -20,6 +28,8 @@ class ParameterPosterior:
 @dataclass(frozen=True)
 class CalibrationResult:
     sensor_id: str
+    rc_model_type: Literal["1R1C", "2R2C"]
+    engine_version: str
     n_observations_used: int
     train_rmse_k_delta: float
     calibrated_params: RCZoneParams
@@ -47,6 +57,38 @@ def _linspace(lo: float, hi: float, n: int) -> list[float]:
     return [lo + i * step for i in range(n)]
 
 
+def _sim_hourly_temps(
+    params: RCZoneParams,
+    inputs: list[RCHourlyInput],
+    rc_model_type: Literal["1R1C", "2R2C"],
+    initial_temp_degc: float,
+) -> list[float]:
+    if rc_model_type == "2R2C":
+        mn = MultiNodeRCParams(
+            zone_id=params.zone_id,
+            floor_area_m2=params.floor_area_m2,
+            volume_m3=params.volume_m3,
+            h_ext_to_mass_w_k=params.opaque_ua_w_k,
+            h_mass_to_air_w_k=max(50.0, params.opaque_ua_w_k * 1.5),
+            h_glazing_w_k=params.glazing_ua_w_k,
+            solar_gain_to_air_m2=params.solar_gain_factor_m2 * 0.25,
+            solar_gain_to_mass_m2=params.solar_gain_factor_m2 * 0.75,
+            air_capacitance_j_k=max(100_000.0, params.thermal_capacitance_j_k * 0.1),
+            mass_capacitance_j_k=max(500_000.0, params.thermal_capacitance_j_k * 0.9),
+            internal_gains_w=params.internal_gains_w,
+            infiltration_ach=params.infiltration_ach,
+            is_conditioned=params.is_conditioned,
+            cooling_setpoint_degc=params.cooling_setpoint_degc,
+            max_cooling_capacity_w=params.max_cooling_capacity_w,
+        )
+        res = simulate_multinode_rc_zone(
+            mn, inputs, initial_air_degc=initial_temp_degc, initial_mass_degc=initial_temp_degc
+        )
+        return [s.indoor_air_degc for s in res.hourly]
+    res1 = simulate_rc_zone(params, inputs, initial_temp_degc=initial_temp_degc)
+    return [s.indoor_air_degc for s in res1.hourly]
+
+
 def calibrate_rc_bayesian(
     base_params: RCZoneParams,
     hourly_inputs: list[RCHourlyInput],
@@ -55,6 +97,7 @@ def calibrate_rc_bayesian(
     train_end_idx: int | None = None,
     n_grid: int = 5,
     obs_noise_k_delta: float = 0.5,
+    rc_model_type: Literal["1R1C", "2R2C"] = "1R1C",
     initial_temp_degc: float = 26.0,
 ) -> CalibrationResult:
     """Deterministic grid-Bayesian calibration of UA scale, solar gain scale, and infiltration ACH."""
@@ -102,11 +145,11 @@ def calibrate_rc_bayesian(
                     cooling_setpoint_degc=base_params.cooling_setpoint_degc,
                     max_cooling_capacity_w=base_params.max_cooling_capacity_w,
                 )
-                sim = simulate_rc_zone(cand_params, train_inputs, initial_temp_degc=initial_temp_degc)
+                temps = _sim_hourly_temps(cand_params, train_inputs, rc_model_type, initial_temp_degc)
                 sse = 0.0
                 for idx in aligned_indices:
                     ts = train_inputs[idx].timestamp_iso
-                    err = sim.hourly[idx].indoor_air_degc - obs_by_ts[ts]
+                    err = temps[idx] - obs_by_ts[ts]
                     sse += err * err
 
                 log_lik = -0.5 * sse / (obs_noise_k_delta**2)
@@ -141,9 +184,9 @@ def calibrate_rc_bayesian(
         cooling_setpoint_degc=base_params.cooling_setpoint_degc,
         max_cooling_capacity_w=base_params.max_cooling_capacity_w,
     )
-    cal_sim = simulate_rc_zone(calibrated_params, train_inputs, initial_temp_degc=initial_temp_degc)
+    cal_temps = _sim_hourly_temps(calibrated_params, train_inputs, rc_model_type, initial_temp_degc)
     train_sse = sum(
-        (cal_sim.hourly[idx].indoor_air_degc - obs_by_ts[train_inputs[idx].timestamp_iso]) ** 2
+        (cal_temps[idx] - obs_by_ts[train_inputs[idx].timestamp_iso]) ** 2
         for idx in aligned_indices
     )
     train_rmse = math.sqrt(train_sse / len(aligned_indices))
@@ -180,6 +223,8 @@ def calibrate_rc_bayesian(
 
     return CalibrationResult(
         sensor_id=sensor_dataset.sensor_id,
+        rc_model_type=rc_model_type,
+        engine_version=THERMAL_RC_ENGINE_VERSION,
         n_observations_used=len(aligned_indices),
         train_rmse_k_delta=train_rmse,
         calibrated_params=calibrated_params,
