@@ -49,8 +49,10 @@
   - Pure `engines/interventions/` (`catalog_adapter.py` applicability checks + physical parameter deltas + `CostBandBDT`, `scenarios.py` deterministic morphed climate + bundle evaluation tagged `scenario_not_forecast`).
   - Thin `backend/schemas/intervention.py` + `backend/services/intervention_service.py` bridging `data/material_catalog.v1.json` to RC scenarios.
   - *Gate*: Applicability, cost-band scaling, scenario tagging, and free-running honesty tests pass; `engines/` boundary preserved.
-- **Phase 6 — Budget-Aware Optimizer & API**: Implement passive-cooling optimizer (surrogate pre-filter + RC physics re-check) and FastAPI endpoints backed by PostGIS/Alembic.
-  - *Gate*: Optimizer respects `budget_bdt` (`likely_bdt`/`max_bdt` bounds), returns `CostRangeBDT` + `UncertaintyMetadata`, and passes end-to-end API tests.
+- **Phase 6 — Budget-Aware Optimizer (Complete)**:
+  - Pure `engines/optimization/` (`constraints.py` hard/soft budget & comfort constraints, `enumerate.py` exact portfolio enumeration, `multiobjective.py` Pareto frontier + deterministic NSGA-II + `worst_case`/`regret_spread` robust evaluation without fabricated probabilities).
+  - Thin `backend/schemas/optimization.py` + `backend/services/optimization_service.py` bridging `data/material_catalog.v1.json` to RC-verified Pareto & robust portfolios.
+  - *Gate G2*: Exact enumeration vs. NSGA-II parity on small spaces, hard/soft constraint filtering (infeasible candidates never hidden), `CostRangeBDT` bounds preserved, scenario tags (`scenario_not_forecast`) enforced, and `engines/` boundary clean.
 - **Phase 7 — Frontend & Decision UI**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
   - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
 
