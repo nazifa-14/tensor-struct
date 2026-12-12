@@ -45,9 +45,13 @@
   - Enforces free-running vs. conditioned honesty (`total_cooling_kwh=None` without cooling equipment).
   - Thin `backend/schemas/thermal.py` + `backend/services/thermal_service.py`.
   - *Gate*: Free-running/conditioned, moisture, comfort, and ASHRAE 140 hook tests pass; full EnergyPlus multi-archetype calibration pending.
-- **Phase 5 — Budget-Aware Optimizer & API**: Implement passive-cooling optimizer (surrogate pre-filter + RC physics re-check) and FastAPI endpoints backed by PostGIS/Alembic.
+- **Phase 5 — Interventions & Scenarios (Complete)**:
+  - Pure `engines/interventions/` (`catalog_adapter.py` applicability checks + physical parameter deltas + `CostBandBDT`, `scenarios.py` deterministic morphed climate + bundle evaluation tagged `scenario_not_forecast`).
+  - Thin `backend/schemas/intervention.py` + `backend/services/intervention_service.py` bridging `data/material_catalog.v1.json` to RC scenarios.
+  - *Gate*: Applicability, cost-band scaling, scenario tagging, and free-running honesty tests pass; `engines/` boundary preserved.
+- **Phase 6 — Budget-Aware Optimizer & API**: Implement passive-cooling optimizer (surrogate pre-filter + RC physics re-check) and FastAPI endpoints backed by PostGIS/Alembic.
   - *Gate*: Optimizer respects `budget_bdt` (`likely_bdt`/`max_bdt` bounds), returns `CostRangeBDT` + `UncertaintyMetadata`, and passes end-to-end API tests.
-- **Phase 6 — Frontend & Decision UI**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
+- **Phase 7 — Frontend & Decision UI**: Next.js + TypeScript UI for building intake, scenario comparison, cost-band visualization, and uncertainty reporting.
   - *Gate*: Typecheck/build passes and UI renders provenance/uncertainty bands without hiding assumptions.
 
 ## Open ADRs
