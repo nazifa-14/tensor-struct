@@ -158,7 +158,8 @@ def simulate_rc_zone(
             "Well-mixed indoor air and moisture node",
         ),
         limitations=(
-            "No latent coil dehumidification modeled",
+            "1R1C validity limit: lumps air and heavy RCC mass into one node (use 2R2C simulate_multinode_rc_zone for high-mass phase lag)",
+            "Latent load / dehumidification not modeled for conditioned spaces; sensible cooling only",
             "Inter-zone conductive coupling not active in single-zone call",
         ),
     )

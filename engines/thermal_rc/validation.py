@@ -1,6 +1,9 @@
 from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
 
-from .network import RCHourlyInput, RCSimulationResult, RCZoneParams
+from .network import RCHourlyInput, RCSimulationResult, RCZoneParams, simulate_rc_zone
 
 
 @dataclass(frozen=True)
@@ -22,6 +25,75 @@ class BenchmarkComparisonResult:
     cooling_error_kwh: float | None
     within_tolerance: bool
     notes: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class G1BenchmarkReport:
+    case_id: str
+    source: str
+    n_hours: int
+    cvrmse_pct: float
+    nmbe_pct: float
+    gate_g1_passed: bool
+    tolerance_cvrmse_pct: float
+    tolerance_nmbe_pct: float
+
+
+def compute_cvrmse_and_nmbe(predicted: list[float], observed: list[float]) -> tuple[float, float]:
+    """ASHRAE Guideline 14 hourly CV(RMSE)% and NMBE%."""
+    if not observed or len(predicted) != len(observed):
+        raise ValueError("predicted and observed must be non-empty and equal length")
+    n = len(observed)
+    mean_obs = sum(observed) / n
+    if abs(mean_obs) <= 1e-9:
+        raise ValueError("Mean observed value too close to zero for CVRMSE/NMBE")
+    rmse = math.sqrt(sum((p - o) ** 2 for p, o in zip(predicted, observed)) / n)
+    mbe = sum(p - o for p, o in zip(predicted, observed)) / n
+    return (rmse / mean_obs) * 100.0, (mbe / mean_obs) * 100.0
+
+
+def run_g1_benchmark_file(benchmark_path: Path) -> G1BenchmarkReport:
+    raw = json.loads(benchmark_path.read_text(encoding="utf-8"))
+    zp = raw["zone_params"]
+    params = RCZoneParams(
+        zone_id=zp["zone_id"],
+        floor_area_m2=zp["floor_area_m2"],
+        volume_m3=zp["volume_m3"],
+        opaque_ua_w_k=zp["opaque_ua_w_k"],
+        glazing_ua_w_k=zp["glazing_ua_w_k"],
+        solar_gain_factor_m2=zp["solar_gain_factor_m2"],
+        thermal_capacitance_j_k=zp["thermal_capacitance_j_k"],
+        internal_gains_w=zp.get("internal_gains_w", 0.0),
+        infiltration_ach=zp.get("infiltration_ach", 0.5),
+        is_conditioned=False,
+    )
+    hourly_ref = raw["hourly_reference"]
+    inputs = [
+        RCHourlyInput(
+            timestamp_iso=h["timestamp_iso"],
+            outdoor_dry_bulb_degc=h["outdoor_dry_bulb_degc"],
+            outdoor_humidity_ratio_kg_kg=0.008,
+            solar_irradiance_w_m2=h["solar_irradiance_w_m2"],
+        )
+        for h in hourly_ref
+    ]
+    obs = [h["reference_indoor_degc"] for h in hourly_ref]
+    sim = simulate_rc_zone(params, inputs, initial_temp_degc=raw.get("initial_temp_degc", 24.0))
+    pred = [s.indoor_air_degc for s in sim.hourly]
+    cvrmse, nmbe = compute_cvrmse_and_nmbe(pred, obs)
+    tol_cv = raw.get("tolerance_cvrmse_pct", 30.0)
+    tol_nmbe = raw.get("tolerance_nmbe_pct", 10.0)
+    passed = (cvrmse <= tol_cv) and (abs(nmbe) <= tol_nmbe)
+    return G1BenchmarkReport(
+        case_id=raw["case_id"],
+        source=raw["source"],
+        n_hours=len(obs),
+        cvrmse_pct=cvrmse,
+        nmbe_pct=nmbe,
+        gate_g1_passed=passed,
+        tolerance_cvrmse_pct=tol_cv,
+        tolerance_nmbe_pct=tol_nmbe,
+    )
 
 
 def compare_against_reference(
