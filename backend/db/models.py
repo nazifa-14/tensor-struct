@@ -124,3 +124,20 @@ class OptimizationRun(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)
 
     building: Mapped["Building"] = relationship(back_populates="optimization_runs")
+
+
+class SimulationRunRecord(Base):
+    __tablename__ = "simulation_runs"
+
+    run_id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    run_kind: Mapped[str] = mapped_column(String(48), nullable=False, index=True)
+    input_sha256: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    weather_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    engine_versions: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    seed: Mapped[int] = mapped_column(Integer, nullable=False, default=42)
+    is_scenario: Mapped[bool] = mapped_column(nullable=False, default=True)
+    scenario_tag: Mapped[str] = mapped_column(String(64), nullable=False, default="scenario_not_forecast")
+    status: Mapped[str] = mapped_column(String(24), nullable=False, default="completed")
+    payload_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    result_json: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow)

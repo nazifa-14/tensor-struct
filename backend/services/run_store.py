@@ -1,0 +1,152 @@
+from concurrent.futures import Future, ThreadPoolExecutor
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+from typing import Any, Callable
+import uuid
+
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import sessionmaker
+
+from backend.db.models import SimulationRunRecord
+from backend.schemas.runs import StoredRunSchema
+
+ENGINE_VERSIONS: dict[str, str] = {
+    "thermal_rc": "0.2.0",
+    "optimization": "0.2.0",
+    "calibration": "0.2.0",
+    "surrogate": "0.2.0",
+}
+
+
+def compute_payload_sha256(payload: dict[str, Any]) -> str:
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"))
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+def _to_schema(rec: SimulationRunRecord) -> StoredRunSchema:
+    return StoredRunSchema(
+        run_id=rec.run_id,
+        run_kind=rec.run_kind,
+        input_sha256=rec.input_sha256,
+        weather_sha256=rec.weather_sha256,
+        engine_versions=rec.engine_versions,
+        seed=rec.seed,
+        is_scenario=rec.is_scenario,
+        scenario_tag=rec.scenario_tag,
+        status=rec.status,
+        payload_json=rec.payload_json,
+        result_json=rec.result_json,
+        created_at=rec.created_at.isoformat() if rec.created_at else datetime.now(timezone.utc).isoformat(),
+    )
+
+
+class RunStore:
+    """Immutable run store backed by local SQLite or configured SQLAlchemy URL."""
+
+    def __init__(self, db_url: str | None = None) -> None:
+        if db_url is None:
+            default_path = Path(os.getenv("TENSORSTRUCT_RUNS_DB", "data/tensorstruct_runs.db"))
+            default_path.parent.mkdir(parents=True, exist_ok=True)
+            db_url = f"sqlite:///{default_path.as_posix()}"
+        self.engine = create_engine(
+            db_url,
+            connect_args={"check_same_thread": False} if db_url.startswith("sqlite") else {},
+        )
+        SimulationRunRecord.__table__.create(self.engine, checkfirst=True)
+        self._session_maker = sessionmaker(bind=self.engine, autoflush=False, expire_on_commit=False)
+
+    def create_run(
+        self,
+        *,
+        run_kind: str,
+        payload: dict[str, Any],
+        result: dict[str, Any],
+        weather_sha256: str | None = None,
+        seed: int = 42,
+        status: str = "completed",
+        run_id: str | None = None,
+    ) -> StoredRunSchema:
+        rid = run_id or str(uuid.uuid4())
+        input_sha = compute_payload_sha256(payload)
+        with self._session_maker() as session:
+            rec = SimulationRunRecord(
+                run_id=rid,
+                run_kind=run_kind,
+                input_sha256=input_sha,
+                weather_sha256=weather_sha256,
+                engine_versions=dict(ENGINE_VERSIONS),
+                seed=seed,
+                is_scenario=True,
+                scenario_tag="scenario_not_forecast",
+                status=status,
+                payload_json=payload,
+                result_json=result,
+            )
+            session.add(rec)
+            session.commit()
+            session.refresh(rec)
+            return _to_schema(rec)
+
+    def finalize_run(self, run_id: str, *, status: str, result: dict[str, Any]) -> StoredRunSchema:
+        with self._session_maker() as session:
+            rec = session.get(SimulationRunRecord, run_id)
+            if rec is None:
+                raise KeyError(f"Unknown run_id: {run_id}")
+            if rec.status in {"completed", "failed"}:
+                raise ValueError(f"Run {run_id} is immutable once {rec.status}")
+            rec.status = status
+            rec.result_json = result
+            session.commit()
+            session.refresh(rec)
+            return _to_schema(rec)
+
+    def get_run(self, run_id: str) -> StoredRunSchema | None:
+        with self._session_maker() as session:
+            rec = session.get(SimulationRunRecord, run_id)
+            return _to_schema(rec) if rec is not None else None
+
+    def list_runs(self, limit: int = 50) -> list[StoredRunSchema]:
+        with self._session_maker() as session:
+            stmt = select(SimulationRunRecord).order_by(SimulationRunRecord.created_at.desc()).limit(limit)
+            return [_to_schema(r) for r in session.scalars(stmt).all()]
+
+
+class LocalJobQueue:
+    """In-process local job queue (no Docker/Redis required)."""
+
+    def __init__(self, store: RunStore, max_workers: int = 2) -> None:
+        self.store = store
+        self.executor = ThreadPoolExecutor(max_workers=max_workers)
+
+    def submit(
+        self,
+        *,
+        run_kind: str,
+        payload: dict[str, Any],
+        worker_fn: Callable[[dict[str, Any], int], dict[str, Any]],
+        weather_sha256: str | None = None,
+        seed: int = 42,
+    ) -> tuple[StoredRunSchema, Future[StoredRunSchema]]:
+        queued = self.store.create_run(
+            run_kind=run_kind,
+            payload=payload,
+            result={},
+            weather_sha256=weather_sha256,
+            seed=seed,
+            status="queued",
+        )
+
+        def _run_task() -> StoredRunSchema:
+            try:
+                out = worker_fn(payload, seed)
+                return self.store.finalize_run(queued.run_id, status="completed", result=out)
+            except Exception as exc:
+                return self.store.finalize_run(
+                    queued.run_id, status="failed", result={"error": str(exc)}
+                )
+
+        fut = self.executor.submit(_run_task)
+        return queued, fut
