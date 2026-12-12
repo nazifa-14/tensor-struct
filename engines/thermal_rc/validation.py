@@ -32,6 +32,7 @@ class G1BenchmarkReport:
     case_id: str
     source: str
     provenance_origin: str
+    is_independent_energyplus: bool
     is_held_out: bool
     n_hours: int
     cvrmse_pct: float
@@ -57,7 +58,11 @@ def compute_cvrmse_and_nmbe(predicted: list[float], observed: list[float]) -> tu
     return (rmse / mean_obs) * 100.0, (mbe / mean_obs) * 100.0
 
 
-def _eval_single_case(case: dict, provenance_origin: str) -> G1BenchmarkReport:
+def _eval_single_case(
+    case: dict,
+    provenance_origin: str,
+    is_independent_energyplus: bool,
+) -> G1BenchmarkReport:
     zp = case["zone_params"]
     params = RCZoneParams(
         zone_id=zp["zone_id"],
@@ -111,6 +116,7 @@ def _eval_single_case(case: dict, provenance_origin: str) -> G1BenchmarkReport:
         case_id=case["case_id"],
         source=case["source"],
         provenance_origin=provenance_origin,
+        is_independent_energyplus=is_independent_energyplus,
         is_held_out=bool(case.get("is_held_out", False)),
         n_hours=len(obs),
         cvrmse_pct=cvrmse,
@@ -126,10 +132,12 @@ def _eval_single_case(case: dict, provenance_origin: str) -> G1BenchmarkReport:
 
 def run_g1_benchmark_suite(benchmark_path: Path) -> list[G1BenchmarkReport]:
     raw = json.loads(benchmark_path.read_text(encoding="utf-8"))
-    origin = raw.get("provenance", {}).get("data_origin", "unspecified")
+    prov = raw.get("provenance", {})
+    origin = prov.get("data_origin", "unspecified")
+    is_ep = bool(prov.get("is_independent_energyplus", False))
     if "cases" in raw:
-        return [_eval_single_case(c, origin) for c in raw["cases"]]
-    return [_eval_single_case(raw, origin)]
+        return [_eval_single_case(c, origin, is_ep) for c in raw["cases"]]
+    return [_eval_single_case(raw, origin, is_ep)]
 
 
 def run_g1_benchmark_file(benchmark_path: Path) -> G1BenchmarkReport:

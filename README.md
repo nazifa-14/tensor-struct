@@ -26,6 +26,7 @@ Set `DATABASE_URL` / `REDIS_URL` in `.env` (see `.env.example`) when using Postg
 - **Phase 1**: Foundation, v2 schemas/units, BDT catalog, DB models + Alembic.
 - **Phase 2**: Climate & site (`engines/climate/`, `engines/site/` — EPW/SHA256 cache, `pvlib` solar/shading, scenario morphing, ventilation flags).
 - **Phase 3**: Building model & geometry (`engines/geometry/` — confirmation gate, closed-polygon/opening validators, WWR, symmetric thermal adjacency graph, exposure classification).
+- **Gate G1 Status (`partial`)**: Synthetic BESTEST-style suite (`data/benchmarks/bestest_suite.v1.json`) passes; independent EnergyPlus reference outputs are not yet present.
 
 ## Running Tests
 ```powershell

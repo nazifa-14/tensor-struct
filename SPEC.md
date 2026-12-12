@@ -69,8 +69,8 @@
   - Pure `engines/floorplan_cv/` (`extractor.py` deterministic occupancy-grid room/opening extraction with explicit `MISSING_OR_INVALID_SCALE`, `NON_RECTANGULAR_ROOM_APPROXIMATION`, and `LOW_CONFIDENCE_TINY_ROOM` ambiguity flags; `draft_builder.py` converts extractions into unconfirmed `GeometryProposal` drafts requiring explicit human confirmation/scale overrides).
   - Thin `backend/schemas/floorplan.py` + `backend/services/floorplan_service.py`.
   - *Gate*: Missing-scale refusal, ambiguity flagging, unconfirmed vs. confirmed geometry gate, adjacency/WWR integration, and `engines/` boundary tests pass.
-- **Phase 11 — G1 Benchmarks, Multi-Node RC, Run Store & CI (Complete)**:
-  - `engines/thermal_rc/multinode.py` (2R2C air + heavy RCC envelope mass solver) + `data/benchmarks/bestest_suite.v1.json` (with held-out `BESTEST-HELD-OUT-900-CTRL`) + `scripts/run_golden_benchmarks.py` (Gate G1 `cvrmse_pct` & `nmbe_pct`).
+- **Phase 11 — G1 Benchmarks, Multi-Node RC, Run Store & CI (Complete — Gate G1 `partial`)**:
+  - `engines/thermal_rc/multinode.py` (2R2C air + heavy RCC envelope mass solver) + `data/benchmarks/bestest_suite.v1.json` (synthetic BESTEST-style fixtures with held-out `BESTEST-HELD-OUT-900-CTRL`; `is_independent_energyplus: false`, so Gate G1 remains `partial` until real EnergyPlus reference outputs exist) + `scripts/run_golden_benchmarks.py`.
   - Immutable `RunStore` (`input_sha256`, `output_sha256`, `catalog_version`, `engine_versions`, ORM `before_update` guard, `rerun_and_compare`) + `LocalJobQueue` + FastAPI `/api/v1/runs`, `/api/v1/runs/{run_id}/report`, `/api/v1/gates`.
   - `.github/workflows/ci.yml` running `pytest -q --tb=short` + Gate G1 benchmarks.
 - **Phase 12 — Review Gap Hardening & Task Agent (Complete)**:
