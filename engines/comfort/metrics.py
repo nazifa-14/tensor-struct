@@ -2,6 +2,14 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
+class SetpointComfortResult:
+    setpoint_degc: float
+    unmet_hours: int
+    unmet_pct: float
+    peak_deviation_k_delta: float
+
+
+@dataclass(frozen=True)
 class AdaptiveComfortResult:
     prevailing_mean_outdoor_degc: float
     neutral_temp_degc: float
@@ -12,21 +20,16 @@ class AdaptiveComfortResult:
     degree_hours_overheat_k_delta: float
     outside_applicability_range: bool = False
     applicability_flag: str | None = None
-
-
-@dataclass(frozen=True)
-class SetpointComfortResult:
-    setpoint_degc: float
-    unmet_hours: int
-    unmet_pct: float
-    peak_deviation_k_delta: float
+    fallback_setpoint_result: SetpointComfortResult | None = None
 
 
 def compute_adaptive_comfort_ashrae55(
     outdoor_temps_degc: list[float],
     indoor_temps_degc: list[float],
+    *,
+    fallback_setpoint_degc: float = 28.0,
 ) -> AdaptiveComfortResult:
-    """ASHRAE 55 adaptive comfort (80% acceptability) for free-running buildings."""
+    """ASHRAE 55 adaptive comfort (80% acceptability) with setpoint fallback above 33.5 degC."""
     if not outdoor_temps_degc or len(outdoor_temps_degc) != len(indoor_temps_degc):
         raise ValueError("outdoor_temps_degc and indoor_temps_degc must be non-empty and equal length")
 
@@ -38,6 +41,17 @@ def compute_adaptive_comfort_ashrae55(
     exceedance = [max(0.0, t_in - upper_80) for t_in in indoor_temps_degc]
     exceed_hours = sum(1 for d in exceedance if d > 0.0)
     outside_range = t_pma < 10.0 or t_pma > 33.5
+
+    fallback_res: SetpointComfortResult | None = None
+    flag: str | None = None
+    if t_pma > 33.5:
+        fallback_res = compute_setpoint_comfort(
+            indoor_temps_degc, setpoint_degc=fallback_setpoint_degc
+        )
+        flag = "ASHRAE55_EXCEEDS_33_5_DEGC_SETPOINT_FALLBACK"
+    elif t_pma < 10.0:
+        flag = "ASHRAE55_OUTSIDE_10_33_5_DEGC_RANGE"
+
     return AdaptiveComfortResult(
         prevailing_mean_outdoor_degc=t_pma,
         neutral_temp_degc=t_neutral,
@@ -47,7 +61,8 @@ def compute_adaptive_comfort_ashrae55(
         exceedance_pct=(exceed_hours / len(indoor_temps_degc)) * 100.0,
         degree_hours_overheat_k_delta=sum(exceedance),
         outside_applicability_range=outside_range,
-        applicability_flag="ASHRAE55_OUTSIDE_10_33_5_DEGC_RANGE" if outside_range else None,
+        applicability_flag=flag,
+        fallback_setpoint_result=fallback_res,
     )
 
 

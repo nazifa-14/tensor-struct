@@ -16,7 +16,7 @@ from engines.thermal_rc import RCHourlyInput, RCZoneParams, humidity_ratio_from_
 def test_ashrae55_applicability_range_flags():
     hot = compute_adaptive_comfort_ashrae55([35.0, 36.0], [31.0, 32.0])
     assert hot.outside_applicability_range is True
-    assert hot.applicability_flag == "ASHRAE55_OUTSIDE_10_33_5_DEGC_RANGE"
+    assert hot.applicability_flag == "ASHRAE55_EXCEEDS_33_5_DEGC_SETPOINT_FALLBACK"
 
     cold = compute_adaptive_comfort_ashrae55([8.0, 9.0], [20.0, 21.0])
     assert cold.outside_applicability_range is True

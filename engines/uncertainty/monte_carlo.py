@@ -15,6 +15,7 @@ class UncertaintyConfig:
     ua_scale_bounds: tuple[float, float, float] = (0.85, 1.0, 1.15)
     solar_gain_scale_bounds: tuple[float, float, float] = (0.85, 1.0, 1.15)
     infiltration_ach_bounds: tuple[float, float, float] = (0.3, 0.5, 0.8)
+    window_open_frac_bounds: tuple[float, float, float] = (0.2, 0.6, 1.0)
     distribution: DistributionKind = "triangular"
 
 
@@ -121,9 +122,22 @@ def run_monte_carlo_uncertainty(
         ua_scale = _sample_triplet(rng, cfg.ua_scale_bounds, cfg.distribution)
         sol_scale = _sample_triplet(rng, cfg.solar_gain_scale_bounds, cfg.distribution)
         inf_ach = _sample_triplet(rng, cfg.infiltration_ach_bounds, cfg.distribution)
+        win_open_frac = max(0.0, min(1.0, _sample_triplet(rng, cfg.window_open_frac_bounds, cfg.distribution)))
         cost_sample = _sample_triplet(
             rng, (cost_band.min_bdt, cost_band.likely_bdt, cost_band.max_bdt), cfg.distribution
         )
+
+        sampled_inputs = [
+            RCHourlyInput(
+                timestamp_iso=inp.timestamp_iso,
+                outdoor_dry_bulb_degc=inp.outdoor_dry_bulb_degc,
+                outdoor_humidity_ratio_kg_kg=inp.outdoor_humidity_ratio_kg_kg,
+                solar_irradiance_w_m2=inp.solar_irradiance_w_m2,
+                ventilation_ach=inp.ventilation_ach * win_open_frac,
+                moisture_generation_kg_s=inp.moisture_generation_kg_s,
+            )
+            for inp in scen_inputs
+        ]
 
         sampled_params = RCZoneParams(
             zone_id=base_params.zone_id,
@@ -139,7 +153,7 @@ def run_monte_carlo_uncertainty(
             cooling_setpoint_degc=base_params.cooling_setpoint_degc,
             max_cooling_capacity_w=base_params.max_cooling_capacity_w,
         )
-        sim = simulate_rc_zone(sampled_params, scen_inputs, initial_temp_degc=initial_temp_degc)
+        sim = simulate_rc_zone(sampled_params, sampled_inputs, initial_temp_degc=initial_temp_degc)
         peaks.append(sim.peak_indoor_degc)
         costs.append(cost_sample)
 
@@ -157,6 +171,7 @@ def run_monte_carlo_uncertainty(
         f"UA scale bounds: {cfg.ua_scale_bounds}",
         f"Solar gain scale bounds: {cfg.solar_gain_scale_bounds}",
         f"Infiltration ACH bounds: {cfg.infiltration_ach_bounds}",
+        f"Occupant window_open_frac bounds: {cfg.window_open_frac_bounds}",
     ]
     limitations = [
         "Parameters sampled independently without cross-correlation",
