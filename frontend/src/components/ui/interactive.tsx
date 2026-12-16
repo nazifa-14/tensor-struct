@@ -30,20 +30,21 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: {
 /* ---------- Stepper ---------- */
 export type StepState = "complete" | "current" | "upcoming" | "blocked";
 
-export function Stepper({ steps, onSelect }: {
+export function Stepper({ steps, onSelect, horizontal = false }: {
   steps: { id: string; label: string; state: StepState; hint?: string }[];
   onSelect?: (id: string) => void;
+  horizontal?: boolean;
 }) {
   const mark = { complete: "■", current: "◧", upcoming: "□", blocked: "⊘" };
   return (
-    <ol className="flex flex-col gap-px" aria-label="Steps">
+    <ol className={horizontal ? "flex gap-px overflow-x-auto" : "flex flex-col gap-px"} aria-label="Steps">
       {steps.map((s, i) => {
         const clickable = onSelect && s.state !== "blocked" && s.state !== "upcoming";
         return (
-          <li key={s.id}>
+          <li key={s.id} className={horizontal ? "min-w-max flex-1" : ""}>
             <button type="button" disabled={!clickable} onClick={() => onSelect?.(s.id)}
               aria-current={s.state === "current" ? "step" : undefined}
-              className={`flex w-full items-start gap-3 border-l-2 px-3 py-2 text-left text-sm ${
+              className={`flex w-full items-start gap-3 ${horizontal ? "border-b-2" : "border-l-2"} px-3 py-2 text-left text-sm ${
                 s.state === "current" ? "border-accent bg-accent-soft text-ink" : s.state === "complete" ? "border-passed text-ink" : "border-concrete-200 text-ink-2"
               } ${clickable ? "hover:bg-paper-2" : "cursor-default"}`}>
               <span className="font-mono text-xs" aria-hidden>{String(i + 1).padStart(2, "0")} {mark[s.state]}</span>

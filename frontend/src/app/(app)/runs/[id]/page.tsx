@@ -16,7 +16,9 @@ import { modelFor, sunFor } from "@/lib/vizModel";
 
 export default function RunPage() {
   const { id } = useParams<{ id: string }>();
-  const budgetParam = Number(useSearchParams().get("budget"));
+  const params = useSearchParams();
+  const budgetParam = Number(params.get("budget"));
+  const replay = params.get("replay");
   const report = useData(`run:${id}`, () => api.run(id));
   const viz = useData(`viz:${id}`, () => api.viz(id));
   const error = report.error ?? viz.error;
@@ -25,6 +27,14 @@ export default function RunPage() {
       <nav aria-label="Breadcrumb" className="font-mono text-xs text-ink-2">
         <Link href="/runs" className="underline">Runs</Link> / <span>Run {id}</span> / <span>Findings</span>
       </nav>
+      {replay && (
+        <p role="note" className="mt-3 border-l-4 border-steel bg-paper-2 p-3 text-sm">
+          <strong>Demo mode: precomputed.</strong>{" "}
+          {replay === "exact"
+            ? "This stored run used exactly the inputs you confirmed; it was replayed, not recomputed."
+            : "Your traced building was not simulated (no backend in demo mode). This is the precomputed sample run, shown so you can explore the findings screen."}
+        </p>
+      )}
       {error ? <div className="mt-6"><ErrorState message={error} /></div>
         : report.data && viz.data ? <Findings report={report.data} viz={viz.data} initialBudget={budgetParam > 0 ? budgetParam : null} />
         : <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]"><Skeleton className="h-[520px]" /><Skeleton className="h-[520px]" label="Loading findings" /></div>}
