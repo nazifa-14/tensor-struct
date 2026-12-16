@@ -38,3 +38,6 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_DEMO_MODE: "true"
+      - run: npx playwright install --with-deps chromium
+      # end-to-end flows, overflow at 390/820/1440 px, axe (no serious or critical issues)
+      - run: npm run e2e

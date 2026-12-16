@@ -33,7 +33,7 @@ function ViewerInner() {
       ) : (
         <label className="flex flex-col gap-1 font-mono text-xs text-ink-2 sm:max-w-md">
           Run
-          <select value={id ?? ""} onChange={(e) => setRunId(e.target.value)} className="border border-concrete-400 bg-paper px-2 py-1.5 text-sm text-ink">
+          <select value={id ?? ""} onChange={(e) => setRunId(e.target.value)} className="w-full border border-concrete-400 bg-paper px-2 py-1.5 text-sm text-ink">
             {(runs.data ?? []).map((r) => <option key={r.run_id} value={r.run_id}>{r.name} · {r.run_id}</option>)}
           </select>
         </label>
@@ -58,9 +58,9 @@ function ViewerBody({ report, viz, initialPkg }: { report: Report; viz: Viz; ini
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-4">
-        <label className="flex flex-col gap-1 font-mono text-xs text-ink-2">
+        <label className="flex w-full min-w-0 flex-col gap-1 font-mono text-xs text-ink-2 sm:w-auto">
           Package
-          <select value={pkg} onChange={(e) => setPkg(e.target.value)} className="max-w-[420px] border border-concrete-400 bg-paper px-2 py-1.5 text-sm text-ink">
+          <select value={pkg} onChange={(e) => setPkg(e.target.value)} className="w-full max-w-[420px] border border-concrete-400 bg-paper px-2 py-1.5 text-sm text-ink">
             {report.packages.map((p) => <option key={p.id} value={p.id}>{packageOption(report, p)}</option>)}
           </select>
         </label>

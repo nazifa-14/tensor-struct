@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { Button } from "@/components/ui/primitives";
+import { Button, IllustrativeBadge } from "@/components/ui/primitives";
 import { HEAT_GRADIENT } from "@/lib/tokens";
 import type { CameraPreset, ModelInput, SceneProps } from "./Scene";
 
@@ -100,6 +100,7 @@ export function BuildingViewer({ models, sun = null, xray: xrayProp, assemble, c
             highContrast={contrast} reducedMotion={reducedMotion} lowPower={lowPower} transparent={transparent} sun={sun} onApi={onApi} />
         ) : null}
         {legend && <div className="pointer-events-none absolute left-2 top-2 max-w-[70%]">{legend}</div>}
+        {gl && <div className="absolute bottom-2 right-2 bg-paper/80"><IllustrativeBadge note="Trees and the human figure are scale cues, not run data" /></div>}
       </div>
       {controls && gl && (
         <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-concrete-200 px-3 py-2 text-xs">

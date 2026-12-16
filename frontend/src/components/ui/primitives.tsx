@@ -30,7 +30,7 @@ export function Card({ title, eyebrow, actions, children, className = "", padded
   title?: ReactNode; eyebrow?: string; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean;
 }) {
   return (
-    <section className={`border border-concrete-200 bg-surface ${className}`}>
+    <section className={`min-w-0 border border-concrete-200 bg-surface ${className}`}>
       {(title || eyebrow || actions) && (
         <header className="flex items-start justify-between gap-3 border-b border-concrete-200 px-4 py-3">
           <div>

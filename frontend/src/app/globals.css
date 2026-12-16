@@ -25,7 +25,7 @@
 
   /* status set (always paired with a symbol and a word, never colour alone) */
   --color-passed: #2e6b3f;
-  --color-partial: #8a6400;
+  --color-partial: #765500;
   --color-pending: #5e5a53;
   --color-unverified: #6a4c93;
   --color-failed: #a12b2b;

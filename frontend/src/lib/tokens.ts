@@ -24,5 +24,3 @@ export const MATERIALS = {
 export const HEAT_STOPS = ["#5b7c99", "#a9c2c9", "#efe3c4", "#e0a061", "#b4532a"];
 
 export const HEAT_GRADIENT = `linear-gradient(to right, ${HEAT_STOPS.join(", ")})`;
-
-export const SPACE = [0, 4, 8, 16, 24, 32, 48, 64, 96] as const;

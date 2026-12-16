@@ -37,7 +37,7 @@ export function Stepper({ steps, onSelect, horizontal = false }: {
 }) {
   const mark = { complete: "■", current: "◧", upcoming: "□", blocked: "⊘" };
   return (
-    <ol className={horizontal ? "flex gap-px overflow-x-auto" : "flex flex-col gap-px"} aria-label="Steps">
+    <ol className={horizontal ? "relative flex gap-px overflow-x-auto" : "relative flex flex-col gap-px"} aria-label="Steps">
       {steps.map((s, i) => {
         const clickable = onSelect && s.state !== "blocked" && s.state !== "upcoming";
         return (
