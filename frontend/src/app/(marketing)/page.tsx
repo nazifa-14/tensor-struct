@@ -1,12 +1,12 @@
 "use client";
 import Link from "next/link";
 import { GatePanel } from "@/components/GatePanel";
-import { MassingView } from "@/components/MassingView";
+import { BuildingViewer } from "@/components/three/BuildingViewer";
 import { ParetoChart } from "@/components/ParetoChart";
 import { ErrorState, Skeleton, Mono, Section, SectionDivider } from "@/components/ui/primitives";
 import { api, useData } from "@/lib/api";
 import { num } from "@/lib/format";
-import { hottestHour, labelAt, sunAt, tempRange, vizBuilding } from "@/lib/runView";
+import { modelFor } from "@/lib/vizModel";
 
 const PIPELINE = [
   ["climate", "Climate and site"],
@@ -32,7 +32,6 @@ export default function Home() {
   const viz = useData(id && `viz:${id}`, () => api.viz(id!));
   const v = viz.data;
   const r = report.data;
-  const hour = v && r ? hottestHour(v, r.baseline_id) : 0;
 
   return (
     <div className="mx-auto max-w-page px-4">
@@ -64,9 +63,9 @@ export default function Home() {
         </div>
         <div>
           {viz.error ? <ErrorState message={viz.error} /> : v && r ? (
-            <MassingView className="h-[340px] md:h-[420px]" building={vizBuilding(v)} interventions={[]}
-              tempC={v.series.zone_t[r.baseline_id][hour]} tempRange={tempRange(v)} sun={sunAt(v, hour)}
-              caption={<>run {r.run_id} · baseline · hottest hour ({labelAt(v, hour)}) · synthetic climate</>} />
+            <BuildingViewer className="h-[340px] md:h-[440px]" assemble controls={false} label={`Building from stored run ${r.run_id}`}
+              models={[modelFor(v, r.baseline_id, null)]}
+              caption={<>{v.geometry.label} · run {r.run_id} · baseline</>} />
           ) : <Skeleton label="Skeleton 3D model from stored run" />}
         </div>
       </section>

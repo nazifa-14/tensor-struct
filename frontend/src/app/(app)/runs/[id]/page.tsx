@@ -2,13 +2,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { MassingView } from "@/components/MassingView";
+import { BuildingViewer, HeatLegend } from "@/components/three/BuildingViewer";
 import { ParetoChart } from "@/components/ParetoChart";
 import { SeriesChart } from "@/components/SeriesChart";
 import { Badge, ErrorState, Skeleton, Mono, Section, MetricTile, SectionDivider } from "@/components/ui/primitives";
 import { api, useData, type Report, type Viz } from "@/lib/api";
 import { bdt, FLAG_TEXT, modeLabel, num } from "@/lib/format";
-import { defaultPackage, hottestHour, labelAt, sunAt, tempRange, vizBuilding } from "@/lib/runView";
+import { defaultPackage, hottestHour, labelAt, tempRange } from "@/lib/runView";
+import { modelFor, sunFor } from "@/lib/vizModel";
 
 export default function RunPage() {
   const { id } = useParams<{ id: string }>();
@@ -75,9 +76,9 @@ function RunView({ report, viz }: { report: Report; viz: Viz }) {
             <ParetoChart report={report} selectedId={selected} onSelect={setSelected} />
           </div>
           <div className="flex flex-col gap-3">
-            <MassingView building={vizBuilding(viz)} interventions={pkg.interventions} tempC={tIn ? tIn[hour] : null}
-              tempRange={tempRange(viz)} sun={sunAt(viz, hour)}
-              caption={<>run {report.run_id} · {pkg.id} · {labelAt(viz, hour)}</>} />
+            <BuildingViewer label={`Package ${pkg.id} of run ${report.run_id}`} models={[modelFor(viz, selected, hour)]} sun={sunFor(viz, hour)}
+              legend={tIn && <HeatLegend range={tempRange(viz)} runId={report.run_id} value={tIn[hour]} />}
+              caption={<>{viz.geometry.label} · run {report.run_id} · {pkg.id} · {labelAt(viz, hour)}</>} />
             <label className="flex flex-col gap-1 font-mono text-xs text-ink-2">
               Hour: {labelAt(viz, hour)} · outdoor {num(viz.series.t_out[hour], 1)} °C
               {tIn && <> · indoor ({pkg.id}) {num(tIn[hour], 1)} °C</>}

@@ -19,18 +19,5 @@ export function tempRange(viz: Viz): [number, number] {
   return [Math.floor(Math.min(...all)), Math.ceil(Math.max(...all))];
 }
 
-export function sunAt(viz: Viz, i: number) {
-  return { alt: viz.sun.alt_deg[i], az: viz.sun.az_deg[i] };
-}
-
 /** Calendar label for an index within the focus window. */
 export const labelAt = (viz: Viz, i: number) => hourLabel(viz.series.start_doy, viz.series.start_hour + i);
-
-/** Rectangle massing input for the interim 3D view (replaced by the full viz/2 geometry in phase 3). */
-export const vizBuilding = (viz: Viz) => ({
-  width_m: viz.geometry.engine_rectangle_m[0],
-  depth_m: viz.geometry.engine_rectangle_m[1],
-  floors: viz.geometry.floors,
-  floor_height_m: viz.geometry.floor_height_m,
-  wwr: viz.geometry.wwr,
-});
