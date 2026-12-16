@@ -1,0 +1,19 @@
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+
+# Env files (keep the example)
+.env*
+!.env.example
+
+# Live run store and local databases
+data/runs/
+data/viz/
+data/*.db
+
+# Node / Next
+node_modules/
+.next/
+out/
+*.tsbuildinfo
