@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { ErrorState, Loading, Section } from "@/components/ui";
+import { ErrorState, Skeleton, Section } from "@/components/ui/primitives";
 import { api, DEMO_MODE, useData } from "@/lib/api";
 import { modeLabel, num } from "@/lib/format";
 
@@ -29,7 +29,7 @@ export default function RunsPage() {
           </select>
         </label>
       </div>
-      {runs.error ? <ErrorState message={runs.error} /> : !runs.data ? <Loading /> : (
+      {runs.error ? <ErrorState message={runs.error} /> : !runs.data ? <Skeleton /> : (
         <div className="overflow-x-auto border border-concrete-200">
           <table className="w-full min-w-[760px] text-left text-sm">
             <thead className="bg-paper-2 font-mono text-[11px] uppercase text-ink-2">

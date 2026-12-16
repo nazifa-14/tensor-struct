@@ -5,7 +5,7 @@ import { useState } from "react";
 import { MassingView } from "@/components/MassingView";
 import { ParetoChart } from "@/components/ParetoChart";
 import { SeriesChart } from "@/components/SeriesChart";
-import { Badge, ErrorState, Loading, Mono, Section, Tile, TrussDivider } from "@/components/ui";
+import { Badge, ErrorState, Skeleton, Mono, Section, MetricTile, SectionDivider } from "@/components/ui/primitives";
 import { api, useData, type Report, type Viz } from "@/lib/api";
 import { bdt, FLAG_TEXT, hourLabel, modeLabel, num } from "@/lib/format";
 import { defaultPackage, hottestHour, sunAt, tempRange } from "@/lib/runView";
@@ -22,7 +22,7 @@ export default function RunPage() {
       </nav>
       {error ? <div className="mt-6"><ErrorState message={error} /></div>
         : report.data && viz.data ? <RunView report={report.data} viz={viz.data} />
-        : <div className="mt-6"><Loading /></div>}
+        : <div className="mt-6"><Skeleton /></div>}
     </div>
   );
 }
@@ -61,12 +61,12 @@ function RunView({ report, viz }: { report: Report; viz: Viz }) {
       </aside>
 
       <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile label="Baseline" value={num(base.objective)} unit={obj.unit} note={obj.label} />
-        <Tile label={`Package ${pkg.id}`} value={num(pkg.objective)} unit={obj.unit}
+        <MetricTile label="Baseline" value={num(base.objective)} unit={obj.unit} note={obj.label} />
+        <MetricTile label={`Package ${pkg.id}`} value={num(pkg.objective)} unit={obj.unit}
           note={pkg.uncertainty ? `P10–P90: ${num(pkg.uncertainty.p10)} – ${num(pkg.uncertainty.p90)} ${obj.unit} (n=${pkg.uncertainty.n})` : "No uncertainty run for this package"} />
-        <Tile label="Change vs baseline" value={`${change > 0 ? "+" : ""}${num(change, 1)}`} unit="%"
+        <MetricTile label="Change vs baseline" value={`${change > 0 ? "+" : ""}${num(change, 1)}`} unit="%"
           note={report.mode === "conditioned" ? `Peak cooling ${num(pkg.metrics.peak_cooling_kw, 1)} kW (sensible)` : `Hours above limit: ${num(pkg.metrics.overheating_hours)} of ${num(pkg.metrics.hours_total)}`} />
-        <Tile label="Cost range" value={bdt(pkg.cost_bdt.low, pkg.cost_bdt.high)} note={<Badge tone="warn">Placeholder costs</Badge>} />
+        <MetricTile label="Cost range" value={bdt(pkg.cost_bdt.low, pkg.cost_bdt.high)} note={<Badge tone="warn">Placeholder costs</Badge>} />
       </div>
 
       <Section eyebrow="Trade-off" title="Cost versus performance">
@@ -94,7 +94,7 @@ function RunView({ report, viz }: { report: Report; viz: Viz }) {
         </div>
       </Section>
 
-      <TrussDivider />
+      <SectionDivider />
 
       <Section eyebrow="Hourly" title="Temperatures over the simulated period">
         <SeriesChart viz={viz} baselineId={report.baseline_id} selectedId={selected} hour={hour} onHour={setHour} />

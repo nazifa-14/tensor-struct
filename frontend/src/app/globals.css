@@ -1,22 +1,44 @@
 @import "tailwindcss";
 
-/* Design tokens. Contrast of every text colour on --color-paper is at least 4.5:1 (WCAG AA). */
-@theme {
+/* ---------------------------------------------------------------------------
+   Design tokens. Values here are the single source for UI colour, type and space.
+   JS-side values for 3D materials and data overlays live in src/lib/tokens.ts.
+   Every text colour has at least 4.5:1 contrast on --color-paper (WCAG AA).
+   ------------------------------------------------------------------------- */
+@theme static {
   --color-paper: #f7f3eb;
   --color-paper-2: #efe9dd;
+  --color-surface: rgb(255 255 255 / 0.55);
   --color-concrete-100: #e6e1d7;
-  --color-concrete-200: #d3cdc1;
+  --color-concrete-200: #d6d0c4;
   --color-concrete-400: #a09a8f;
-  --color-concrete-600: #6b675f;
-  --color-ink: #23221f;
-  --color-ink-2: #45423c;
+  --color-concrete-600: #66625b;
+  --color-ink: #1b1f23;
+  --color-ink-2: #43464a;
   --color-accent: #a6461f;
-  --color-accent-soft: #f1dfd3;
+  --color-accent-strong: #8a3816;
+  --color-accent-soft: #f3e3d8;
   --color-steel: #2f4b63;
-  --color-pass: #2e6b3f;
+  --color-blueprint: #3a5a7a;
+  --color-dusk-1: #e7e2f1;
+  --color-dusk-2: #f6f3fa;
+
+  /* status set (always paired with a symbol and a word, never colour alone) */
+  --color-passed: #2e6b3f;
   --color-partial: #8a6400;
   --color-pending: #5e5a53;
-  --color-fail: #a12b2b;
+  --color-unverified: #6a4c93;
+  --color-failed: #a12b2b;
+
+  /* type scale: 13 / 16 / 20 / 32 / 52 */
+  --text-xs: 0.8125rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-2xl: 2rem;
+  --text-hero: 3.25rem;
+  --text-hero--line-height: 1.05;
+
+  --container-page: 75rem; /* 1200px */
 }
 
 @theme inline {
@@ -25,27 +47,42 @@
   --font-mono: var(--font-mono-face), ui-monospace, monospace;
 }
 
+html {
+  scroll-behavior: smooth;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);
 }
 
-/* Structural motifs */
+/* --- Structural motifs (use sparingly: hero, dividers, chart framing) --- */
 .blueprint {
   background-image:
-    linear-gradient(to right, rgb(35 34 31 / 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(35 34 31 / 0.08) 1px, transparent 1px),
-    linear-gradient(to right, rgb(35 34 31 / 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(35 34 31 / 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgb(27 31 35 / 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(27 31 35 / 0.07) 1px, transparent 1px),
+    linear-gradient(to right, rgb(27 31 35 / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(27 31 35 / 0.035) 1px, transparent 1px);
   background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
 }
 
-.chamfer {
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+.dusk {
+  background: linear-gradient(180deg, var(--color-dusk-1) 0%, var(--color-dusk-2) 55%, var(--color-paper) 100%);
 }
 
-.hatch {
-  background-image: repeating-linear-gradient(45deg, rgb(35 34 31 / 0.22) 0 1px, transparent 1px 7px);
+.chamfer {
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+
+/* hatch fills: concrete (diagonal), insulation (dense), glazing (light) */
+.hatch-concrete {
+  background-image: repeating-linear-gradient(45deg, rgb(27 31 35 / 0.2) 0 1px, transparent 1px 7px);
+}
+.hatch-insulation {
+  background-image: repeating-linear-gradient(-45deg, rgb(138 100 0 / 0.35) 0 1px, transparent 1px 4px);
+}
+.hatch-glazing {
+  background-image: repeating-linear-gradient(90deg, rgb(58 90 122 / 0.25) 0 1px, transparent 1px 10px);
 }
 
 .draw-line {
@@ -60,14 +97,43 @@ body {
   }
 }
 
+.fade-grid {
+  animation: fade-grid 1.2s ease-out both;
+}
+
+@keyframes fade-grid {
+  from {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   .draw-line {
     animation: none;
     stroke-dashoffset: 0;
+  }
+  .fade-grid {
+    animation: none;
   }
 }
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(27 31 35 / 0.4);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
 }

@@ -1,7 +1,7 @@
 "use client";
 import { Fragment } from "react";
 import { GatePanel } from "@/components/GatePanel";
-import { ErrorState, Loading, Section } from "@/components/ui";
+import { ErrorState, Skeleton, Section } from "@/components/ui/primitives";
 import { api, useData } from "@/lib/api";
 
 export default function ValidationPage() {
@@ -10,10 +10,10 @@ export default function ValidationPage() {
   const g1 = g?.gates.find((x) => x.id === "G1");
   return (
     <Section eyebrow="Gates G1–G4" title="Validation status">
-      {gates.error ? <ErrorState message={gates.error} /> : !g ? <Loading label="Loading gate snapshot" /> : (
+      {gates.error ? <ErrorState message={gates.error} /> : !g ? <Skeleton label="Skeleton gate snapshot" /> : (
         <div className="flex flex-col gap-6">
           {g1?.status !== "passed" && (
-            <div role="note" className="border-l-4 border-fail bg-paper-2 p-4">
+            <div role="note" className="border-l-4 border-failed bg-paper-2 p-4">
               <p className="font-display text-lg font-semibold">Not yet independently validated.</p>
               <p className="mt-1 text-sm text-ink-2">
                 G1 compares the thermal model with EnergyPlus on published ASHRAE 140 cases. Until it passes, G2 and G3

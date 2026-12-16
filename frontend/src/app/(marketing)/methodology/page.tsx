@@ -1,5 +1,5 @@
 "use client";
-import { Badge, ErrorState, Loading, Section, TrussDivider } from "@/components/ui";
+import { Badge, ErrorState, Skeleton, Section, SectionDivider } from "@/components/ui/primitives";
 import { api, useData } from "@/lib/api";
 import { num } from "@/lib/format";
 
@@ -43,7 +43,7 @@ export default function MethodologyPage() {
   const report = useData(firstId && `run:${firstId}`, () => api.run(firstId!));
 
   return (
-    <div className="py-4">
+    <div className="mx-auto max-w-page px-4 py-4">
       <Section eyebrow="How it works" title="Methodology">
         <ol className="grid gap-px border border-concrete-200 bg-concrete-200 md:grid-cols-2">
           {STEPS.map((s, i) => (
@@ -56,10 +56,10 @@ export default function MethodologyPage() {
         </ol>
       </Section>
 
-      <TrussDivider />
+      <SectionDivider />
 
       <Section id="catalog" eyebrow="Interventions" title="Catalog">
-        {catalog.error ? <ErrorState message={catalog.error} /> : !catalog.data ? <Loading label="Loading catalog" /> : (
+        {catalog.error ? <ErrorState message={catalog.error} /> : !catalog.data ? <Skeleton label="Skeleton catalog" /> : (
           <>
             <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
               <Badge tone="warn">{catalog.data.provenance.status}</Badge>
@@ -92,7 +92,7 @@ export default function MethodologyPage() {
           tensor-struct is decision support for comparing retrofit options. It is not engineering certification, does not
           guarantee savings or comfort, and has not yet been validated against an independent simulation engine.
         </p>
-        {report.error ? <ErrorState message={report.error} /> : !report.data ? <Loading label="Loading limitations" /> : (
+        {report.error ? <ErrorState message={report.error} /> : !report.data ? <Skeleton label="Skeleton limitations" /> : (
           <ul className="mt-4 max-w-3xl list-inside list-disc space-y-1 text-sm">
             {report.data.limitations.map((l) => <li key={l}>{l}</li>)}
           </ul>

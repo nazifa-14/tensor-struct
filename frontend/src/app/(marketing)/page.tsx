@@ -3,7 +3,7 @@ import Link from "next/link";
 import { GatePanel } from "@/components/GatePanel";
 import { MassingView } from "@/components/MassingView";
 import { ParetoChart } from "@/components/ParetoChart";
-import { ErrorState, Loading, Mono, Section, TrussDivider } from "@/components/ui";
+import { ErrorState, Skeleton, Mono, Section, SectionDivider } from "@/components/ui/primitives";
 import { api, useData } from "@/lib/api";
 import { hourLabel, num } from "@/lib/format";
 import { hottestHour, sunAt, tempRange } from "@/lib/runView";
@@ -35,7 +35,7 @@ export default function Home() {
   const hour = v && r ? hottestHour(v, r.baseline_id) : 0;
 
   return (
-    <>
+    <div className="mx-auto max-w-page px-4">
       <section className="relative grid items-center gap-8 py-12 lg:grid-cols-[1fr_1.1fr] lg:py-20">
         <svg className="pointer-events-none absolute inset-0 -z-10 h-full w-full text-concrete-400" aria-hidden>
           <line x1="0" y1="85%" x2="100%" y2="85%" stroke="currentColor" pathLength={1} className="draw-line" />
@@ -67,11 +67,11 @@ export default function Home() {
             <MassingView className="h-[340px] md:h-[420px]" building={v.building} interventions={[]}
               tempC={v.series.t_in[r.baseline_id][hour]} tempRange={tempRange(v)} sun={sunAt(v, hour)}
               caption={<>run {r.run_id} · baseline · hottest hour ({hourLabel(v.series.start_doy, hour)}) · synthetic climate</>} />
-          ) : <Loading label="Loading 3D model from stored run" />}
+          ) : <Skeleton label="Skeleton 3D model from stored run" />}
         </div>
       </section>
 
-      <TrussDivider />
+      <SectionDivider />
 
       <Section eyebrow="How it works" title="From climate to a ranked set of packages">
         <ol className="grid gap-px border border-concrete-200 bg-concrete-200 sm:grid-cols-2 lg:grid-cols-5">
@@ -88,7 +88,7 @@ export default function Home() {
       </Section>
 
       <Section eyebrow="Live preview, stored run" title="Cost against overheating, every package">
-        {report.error ? <ErrorState message={report.error} /> : !r ? <Loading /> : (
+        {report.error ? <ErrorState message={report.error} /> : !r ? <Skeleton /> : (
           <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
             <ParetoChart report={r} compact />
             <div className="flex flex-col justify-center gap-3 text-sm text-ink-2">
@@ -106,7 +106,7 @@ export default function Home() {
 
       <Section eyebrow="Trust" title="Honest gates, traceable numbers">
         <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
-          {gates.error ? <ErrorState message={gates.error} /> : gates.data ? <GatePanel gates={gates.data} /> : <Loading label="Loading gate snapshot" />}
+          {gates.error ? <ErrorState message={gates.error} /> : gates.data ? <GatePanel gates={gates.data} /> : <Skeleton label="Skeleton gate snapshot" />}
           <div className="flex flex-col gap-3 text-sm text-ink-2">
             <p><strong className="text-ink">No invented numbers.</strong> Values shown here are read from stored run files. Gate statuses are computed from evidence, never typed in.</p>
             <p><strong className="text-ink">Reproducible.</strong> Each run is identified by a hash of its inputs and engine versions; re-running it gives the same output hash.</p>
@@ -146,6 +146,6 @@ export default function Home() {
         <h2 className="font-display text-2xl font-semibold">Look at a run end to end.</h2>
         <Link href="/runs" className="chamfer bg-ink px-5 py-3 text-sm font-medium text-paper hover:bg-accent">Browse stored runs</Link>
       </section>
-    </>
+    </div>
   );
 }

@@ -17,3 +17,7 @@ node_modules/
 .next/
 out/
 *.tsbuildinfo
+
+# Playwright
+frontend/test-results/
+frontend/playwright-report/

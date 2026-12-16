@@ -1,5 +1,5 @@
 import type { Gates } from "@/lib/api";
-import { StatusBadge } from "./ui";
+import { StatusBadge } from "@/components/ui/primitives";
 
 export function GatePanel({ gates, detailed = false }: { gates: Gates; detailed?: boolean }) {
   return (
@@ -32,10 +32,4 @@ export function GatePanel({ gates, detailed = false }: { gates: Gates; detailed?
       ))}
     </div>
   );
-}
-
-export function gateSummary(gates: Gates) {
-  const count = (s: string) => gates.gates.filter((g) => g.status === s).length;
-  const parts = [["passed", count("passed")], ["partial", count("partial")], ["pending", count("pending")], ["failed", count("failed")]];
-  return parts.filter(([, n]) => n).map(([s, n]) => `${n} ${s}`).join(" · ");
 }

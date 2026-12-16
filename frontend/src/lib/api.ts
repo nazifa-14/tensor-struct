@@ -102,7 +102,7 @@ export const Viz = z.object({
   packages: z.record(z.array(z.string())),
 });
 
-export const GateStatus = z.enum(["passed", "partial", "pending", "failed"]);
+export const GateStatus = z.enum(["passed", "partial", "pending", "unverified", "failed"]);
 export const Gates = z.object({
   gates: z.array(
     z.object({
