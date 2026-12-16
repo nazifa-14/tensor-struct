@@ -15,7 +15,7 @@ export function SeriesChart({ viz, baselineId, selectedId, hour, onHour }: {
   const n = s.t_out.length;
   const lines = [
     { key: "out", label: "Outdoor air", data: s.t_out, color: "var(--color-concrete-400)", dash: "" },
-    s.comfort_upper && { key: "lim", label: "ASHRAE 55 80% upper limit", data: s.comfort_upper, color: "var(--color-pass)", dash: "6 4" },
+    s.comfort_upper && { key: "lim", label: "ASHRAE 55 80% upper limit", data: s.comfort_upper, color: "var(--color-passed)", dash: "6 4" },
     { key: "base", label: `Indoor, baseline ${baselineId}`, data: s.zone_t[baselineId], color: "var(--color-ink-2)", dash: "2 2" },
     selectedId !== baselineId && { key: "sel", label: `Indoor, package ${selectedId}`, data: s.zone_t[selectedId], color: "var(--color-accent)", dash: "" },
   ].filter((l): l is { key: string; label: string; data: number[]; color: string; dash: string } => Boolean(l && l.data));
@@ -48,7 +48,7 @@ export function SeriesChart({ viz, baselineId, selectedId, hour, onHour }: {
             <text x={M.l - 6} y={y(t) + 4} textAnchor="end" className="fill-concrete-600 font-mono text-[11px]">{num(t)}°</text>
           </g>
         ))}
-        {Array.from({ length: Math.floor((n - 1) / 168) + 1 }, (_, w) => w * 168).map((i) => (
+        {Array.from({ length: Math.floor((n - 1) / 72) + 1 }, (_, w) => w * 72).map((i) => (
           <text key={i} x={x(i)} y={H - 8} textAnchor="middle" className="fill-concrete-600 font-mono text-[11px]">
             {hourLabel(s.start_doy, s.start_hour + i).split(",")[0]}
           </text>

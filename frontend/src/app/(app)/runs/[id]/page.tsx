@@ -1,11 +1,14 @@
 "use client";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { BuildingViewer, HeatLegend } from "@/components/three/BuildingViewer";
+import { HeatBalanceChart, ProblemSurfaces, Recommendations, SensitivityChart } from "@/components/findings/Findings";
+import { Provenance } from "@/components/findings/Provenance";
 import { ParetoChart } from "@/components/ParetoChart";
 import { SeriesChart } from "@/components/SeriesChart";
-import { Badge, ErrorState, Skeleton, Mono, Section, MetricTile, SectionDivider } from "@/components/ui/primitives";
+import { BuildingViewer, HeatLegend } from "@/components/three/BuildingViewer";
+import { Tabs } from "@/components/ui/interactive";
+import { Badge, Card, ErrorState, MetricTile, Mono, Skeleton } from "@/components/ui/primitives";
 import { api, useData, type Report, type Viz } from "@/lib/api";
 import { bdt, FLAG_TEXT, modeLabel, num } from "@/lib/format";
 import { defaultPackage, hottestHour, labelAt, tempRange } from "@/lib/runView";
@@ -13,158 +16,154 @@ import { modelFor, sunFor } from "@/lib/vizModel";
 
 export default function RunPage() {
   const { id } = useParams<{ id: string }>();
+  const budgetParam = Number(useSearchParams().get("budget"));
   const report = useData(`run:${id}`, () => api.run(id));
   const viz = useData(`viz:${id}`, () => api.viz(id));
   const error = report.error ?? viz.error;
   return (
-    <div className="py-8">
+    <div>
       <nav aria-label="Breadcrumb" className="font-mono text-xs text-ink-2">
-        <Link href="/runs" className="underline">Runs</Link> / <span>{id}</span>
+        <Link href="/runs" className="underline">Runs</Link> / <span>Run {id}</span> / <span>Findings</span>
       </nav>
       {error ? <div className="mt-6"><ErrorState message={error} /></div>
-        : report.data && viz.data ? <RunView report={report.data} viz={viz.data} />
-        : <div className="mt-6"><Skeleton /></div>}
+        : report.data && viz.data ? <Findings report={report.data} viz={viz.data} initialBudget={budgetParam > 0 ? budgetParam : null} />
+        : <div className="mt-6 grid gap-6 lg:grid-cols-[3fr_2fr]"><Skeleton className="h-[520px]" /><Skeleton className="h-[520px]" label="Loading findings" /></div>}
     </div>
   );
 }
 
-function RunView({ report, viz }: { report: Report; viz: Viz }) {
+function InterventionToggles({ report, current, onPick }: { report: Report; current: string[]; onPick: (id: string) => void }) {
+  const items = report.catalog.items;
+  const toggle = (id: string) => {
+    const want = new Set(current.includes(id) ? current.filter((c) => c !== id) : [...current, id]);
+    const match = report.packages.find((p) => p.interventions.length === want.size && p.interventions.every((i) => want.has(i)));
+    if (match) onPick(match.id);
+  };
+  return (
+    <fieldset className="flex flex-wrap gap-2">
+      <legend className="mb-1 font-mono text-[10px] uppercase tracking-widest text-concrete-600">Interventions in the shown package</legend>
+      {items.map((it) => (
+        <label key={it.id} className={`flex cursor-pointer items-center gap-1.5 border px-2 py-1 text-xs ${current.includes(it.id) ? "border-accent bg-accent-soft" : "border-concrete-200"}`}>
+          <input type="checkbox" checked={current.includes(it.id)} onChange={() => toggle(it.id)} className="accent-[var(--color-accent)]" />
+          {it.label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function Findings({ report, viz, initialBudget }: { report: Report; viz: Viz; initialBudget: number | null }) {
   const [selected, setSelected] = useState(() => defaultPackage(report));
   const [hour, setHour] = useState(() => hottestHour(viz, report.baseline_id));
+  const [view, setView] = useState<"single" | "split">("single");
+  const [showDominated, setShowDominated] = useState(true);
+  const [budget, setBudget] = useState<number | null>(initialBudget);
   const pkg = report.packages.find((p) => p.id === selected)!;
   const base = report.packages.find((p) => p.id === report.baseline_id)!;
   const labels = Object.fromEntries(report.catalog.items.map((i) => [i.id, i.label]));
   const obj = report.objective;
   const change = base.objective ? ((pkg.objective - base.objective) / base.objective) * 100 : 0;
-  const nHours = viz.series.t_out.length;
-  const tIn = viz.series.zone_t[selected];
-  const sorted = [...report.packages].sort((a, b) => a.cost_bdt.low + a.cost_bdt.high - b.cost_bdt.low - b.cost_bdt.high);
+  const t = viz.series.zone_t[selected];
+  const range = tempRange(viz);
+  const models = view === "split" && selected !== base.id
+    ? [modelFor(viz, base.id, hour, `Before · ${base.id}`), modelFor(viz, selected, hour, `After · ${selected}`)]
+    : [modelFor(viz, selected, hour)];
+  const ach = viz.series.ach[selected]?.[hour];
+  const achBase = Math.min(...(viz.series.ach[selected] ?? [0]));
 
   return (
-    <>
-      <header className="mt-4 flex flex-col gap-3">
-        <h1 className="font-display text-3xl font-semibold tracking-tight md:text-4xl">{report.name}</h1>
-        <div className="flex flex-wrap gap-2">
-          <Badge tone="steel">{modeLabel(report.mode)}</Badge>
-          <Badge tone="warn">Scenario, not forecast</Badge>
-          <Badge tone="warn">Synthetic climate</Badge>
-          <Badge>{report.scenario.tag}</Badge>
+    <div className="mt-3 grid gap-6 lg:grid-cols-[3fr_2fr]">
+      {/* left: the building */}
+      <div className="flex flex-col gap-3 lg:sticky lg:top-20 lg:self-start">
+        <BuildingViewer className="h-[52vh] min-h-[340px] lg:h-[min(60vh,600px)]" label={`Package ${pkg.id} of run ${report.run_id}`}
+          models={models} sun={sunFor(viz, hour)}
+          legend={t && <HeatLegend range={range} runId={report.run_id} value={t[hour]}
+            extra={ach !== undefined && ach > achBase + 0.05 ? <div className="text-ink-2">air exchange {num(ach, 1)} ACH · direction not modelled</div> : null} />}
+          caption={<>{viz.geometry.label} · run {report.run_id} · {view === "split" ? `${base.id} vs ${pkg.id}` : pkg.id} · {labelAt(viz, hour)} · scenario_not_forecast</>} />
+        <div className="flex flex-col gap-3 border border-concrete-200 p-3">
+          <label className="flex flex-col gap-1 font-mono text-xs text-ink-2">
+            <span>{labelAt(viz, hour)} · outdoor {num(viz.series.t_out[hour], 1)} °C · indoor {pkg.id} {num(t[hour], 1)} °C
+              {viz.series.comfort_upper && <> · limit {num(viz.series.comfort_upper[hour], 1)} °C</>}</span>
+            <input type="range" min={0} max={viz.series.hours - 1} value={hour} onChange={(e) => setHour(Number(e.target.value))}
+              className="accent-[var(--color-accent)]" aria-label="Hour within the stored hottest two-week window" />
+          </label>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Tabs label="View mode" value={view} onChange={setView} tabs={[{ id: "single", label: "Single" }, { id: "split", label: "Before / after" }]} />
+            <span className="font-mono text-[11px] text-ink-2">Hourly data: hottest {Math.round(viz.series.hours / 24)} days of {viz.daily.days}</span>
+          </div>
+          <InterventionToggles report={report} current={pkg.interventions} onPick={setSelected} />
         </div>
-      </header>
-
-      <aside aria-label="Flags" className="mt-6 border-l-4 border-partial bg-paper-2 p-4">
-        <p className="font-mono text-xs uppercase tracking-widest text-partial">Read before using these numbers</p>
-        <ul className="mt-2 space-y-1 text-sm">
-          {report.flags.map((f) => (
-            <li key={f}><Mono>{f}</Mono> · {FLAG_TEXT[f] ?? "See limitations."}</li>
-          ))}
-        </ul>
-      </aside>
-
-      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricTile label="Baseline" value={num(base.objective)} unit={obj.unit} note={obj.label} />
-        <MetricTile label={`Package ${pkg.id}`} value={num(pkg.objective)} unit={obj.unit}
-          note={pkg.uncertainty ? `P10–P90: ${num(pkg.uncertainty.p10)} – ${num(pkg.uncertainty.p90)} ${obj.unit} (n=${pkg.uncertainty.n})` : "No uncertainty run for this package"} />
-        <MetricTile label="Change vs baseline" value={`${change > 0 ? "+" : ""}${num(change, 1)}`} unit="%"
-          note={report.mode === "conditioned" ? `Peak cooling ${num(pkg.metrics.peak_cooling_kw, 1)} kW (sensible)` : `Hours above limit: ${num(pkg.metrics.overheating_hours)} of ${num(pkg.metrics.hours_total)}`} />
-        <MetricTile label="Cost range" value={bdt(pkg.cost_bdt.low, pkg.cost_bdt.high)} note={<Badge tone="warn">Placeholder costs</Badge>} />
       </div>
 
-      <Section eyebrow="Trade-off" title="Cost versus performance">
-        <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
-          <div>
-            <ParetoChart report={report} selectedId={selected} onSelect={setSelected} />
+      {/* right: findings */}
+      <div className="flex min-w-0 flex-col gap-6">
+        <header className="flex flex-col gap-2">
+          <h1 className="font-display text-2xl font-semibold tracking-tight">{report.name}</h1>
+          <div className="flex flex-wrap gap-2">
+            <Badge tone="steel">{modeLabel(report.mode)}</Badge>
+            <Badge tone="warn">scenario_not_forecast</Badge>
+            <Badge tone="warn">Synthetic climate</Badge>
+            <Badge>{viz.geometry.label}</Badge>
           </div>
-          <div className="flex flex-col gap-3">
-            <BuildingViewer label={`Package ${pkg.id} of run ${report.run_id}`} models={[modelFor(viz, selected, hour)]} sun={sunFor(viz, hour)}
-              legend={tIn && <HeatLegend range={tempRange(viz)} runId={report.run_id} value={tIn[hour]} />}
-              caption={<>{viz.geometry.label} · run {report.run_id} · {pkg.id} · {labelAt(viz, hour)}</>} />
-            <label className="flex flex-col gap-1 font-mono text-xs text-ink-2">
-              Hour: {labelAt(viz, hour)} · outdoor {num(viz.series.t_out[hour], 1)} °C
-              {tIn && <> · indoor ({pkg.id}) {num(tIn[hour], 1)} °C</>}
-              <input type="range" min={0} max={nHours - 1} value={hour} onChange={(e) => setHour(Number(e.target.value))}
-                className="accent-[var(--color-accent)]" aria-label="Hour of the simulated period" />
-            </label>
-            <div className="border border-concrete-200 p-3 text-sm">
-              <p className="font-mono text-xs uppercase tracking-widest text-accent">Package {pkg.id}</p>
-              <ul className="mt-1 list-inside list-disc">
-                {pkg.interventions.length ? pkg.interventions.map((i) => <li key={i}>{labels[i] ?? i}</li>) : <li>No interventions (baseline)</li>}
-              </ul>
-            </div>
-          </div>
-        </div>
-      </Section>
+        </header>
 
-      <SectionDivider />
+        <aside aria-label="Flags" className="border-l-4 border-partial bg-paper-2 p-3">
+          <p className="font-mono text-[11px] uppercase tracking-widest text-partial">Read before using these numbers</p>
+          <ul className="mt-1 space-y-1 text-sm">
+            {report.flags.map((f) => <li key={f}><Mono className="text-[11px]">{f}</Mono> · {FLAG_TEXT[f] ?? "See limitations."}</li>)}
+          </ul>
+        </aside>
 
-      <Section eyebrow="Hourly" title="Temperatures over the simulated period">
-        <SeriesChart viz={viz} baselineId={report.baseline_id} selectedId={selected} hour={hour} onHour={setHour} />
-        <p className="mt-2 text-xs text-ink-2">Click the chart or use the slider above to move the 3D view to that hour.</p>
-      </Section>
+        <section aria-label="Summary" className="grid grid-cols-2 gap-3">
+          <MetricTile label={`Baseline ${base.id}`} value={num(base.objective)} unit={obj.unit} note={obj.label} />
+          <MetricTile label={`Package ${pkg.id}`} value={num(pkg.objective)} unit={obj.unit}
+            note={pkg.uncertainty ? `P10–P90 ${num(pkg.uncertainty.p10)}–${num(pkg.uncertainty.p90)} (n=${pkg.uncertainty.n})` : "Uncertainty run for Pareto packages only"} />
+          <MetricTile label="Change" value={`${change > 0 ? "+" : ""}${num(change, 1)}`} unit="%"
+            note={report.mode === "conditioned" ? `Peak sensible cooling ${num(pkg.metrics.peak_cooling_kw, 1)} kW` : `Hours above limit ${num(pkg.metrics.overheating_hours)} of ${num(pkg.metrics.hours_total)}`} />
+          <MetricTile label="Cost min / likely / max" value={<span className="text-base">{bdt(pkg.cost_bdt.low, pkg.cost_bdt.high, pkg.cost_bdt.likely)}</span>}
+            source={`${report.catalog.provenance.status} · ${report.catalog.provenance.date}`} />
+        </section>
 
-      <Section eyebrow="All packages" title={`Every combination (${report.packages.length})`}>
-        <div className="overflow-x-auto border border-concrete-200">
-          <table className="w-full min-w-[720px] text-left text-sm">
-            <thead className="bg-paper-2 font-mono text-[11px] uppercase text-ink-2">
-              <tr>
-                <th className="p-2">Package</th><th className="p-2">Interventions</th><th className="p-2">Cost (placeholder)</th>
-                <th className="p-2">{obj.label} ({obj.unit})</th><th className="p-2">P10–P90</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((p) => (
-                <tr key={p.id} className={`border-t border-concrete-200 ${p.id === selected ? "bg-accent-soft" : ""}`}>
-                  <td className="p-2 font-mono">
-                    {p.pareto ? (
-                      <button className="underline" onClick={() => setSelected(p.id)} aria-pressed={p.id === selected}>{p.id}</button>
-                    ) : p.id}
-                    {p.pareto && <span className="ml-1 text-accent" title="On the Pareto front">■</span>}
-                  </td>
-                  <td className="p-2">{p.interventions.map((i) => labels[i] ?? i).join(", ") || "Baseline"}</td>
-                  <td className="p-2 font-mono text-xs">{bdt(p.cost_bdt.low, p.cost_bdt.high)}</td>
-                  <td className="p-2 font-mono">{num(p.objective)}</td>
-                  <td className="p-2 font-mono text-xs">{p.uncertainty ? `${num(p.uncertainty.p10)} – ${num(p.uncertainty.p90)}` : "–"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <p className="mt-2 text-xs text-ink-2">Only Pareto packages (■) carry uncertainty runs and hourly series, so only they can be selected.</p>
-      </Section>
+        <Card eyebrow="Where heat comes from" title="Problem surfaces">
+          <ProblemSurfaces base={base} pkg={pkg} />
+          <p className="mt-2 text-xs text-ink-2">Single-zone model: surfaces are ranked, not rooms.</p>
+        </Card>
 
-      <Section eyebrow="Honesty" title="Assumptions, uncertainty and limitations">
-        <div className="grid gap-6 md:grid-cols-3">
-          <List title="Assumptions" items={report.assumptions} />
-          <List title={`Uncertainty (${report.uncertainty_method.method}, n=${report.uncertainty_method.samples})`} items={report.uncertainty_method.inputs} mono />
-          <List title="Limitations" items={report.limitations} />
-        </div>
-        <p className="mt-4 text-xs text-ink-2">
-          Catalog: {report.catalog.provenance.status} · {report.catalog.provenance.source} ({report.catalog.provenance.date}, {report.catalog.provenance.region})
-        </p>
-      </Section>
+        <Card eyebrow="Energy balance" title="Heat-gain breakdown">
+          <HeatBalanceChart base={base} pkg={pkg} basis={report.heat_balance_basis} />
+        </Card>
 
-      <section aria-label="Provenance" className="blueprint border border-concrete-200 p-4">
-        <p className="font-mono text-xs uppercase tracking-widest text-accent">Provenance</p>
-        <dl className="mt-2 grid gap-x-6 gap-y-1 font-mono text-xs md:grid-cols-[auto_1fr]">
-          <dt className="text-concrete-600">run_id</dt><dd>{report.run_id}</dd>
-          <dt className="text-concrete-600">input_sha256</dt><dd className="break-all">{report.input_sha256}</dd>
-          <dt className="text-concrete-600">output_sha256</dt><dd className="break-all">{report.output_sha256}</dd>
-          <dt className="text-concrete-600">engines</dt><dd>{Object.values(report.engine_versions).join(" · ")}</dd>
-          <dt className="text-concrete-600">catalog</dt><dd>{report.catalog_version}</dd>
-          <dt className="text-concrete-600">created_at</dt><dd>{report.created_at}</dd>
-        </dl>
-      </section>
-    </>
-  );
-}
+        <Card eyebrow="Options" title="Recommended packages"
+          actions={<label className="flex items-center gap-1 font-mono text-[11px]">Budget
+            <input type="number" min={0} step={10000} value={budget ?? ""} placeholder="none" onChange={(e) => setBudget(e.target.value ? Number(e.target.value) : null)}
+              className="w-24 border border-concrete-400 bg-paper px-1 py-0.5" aria-label="Budget in BDT (likely cost)" /></label>}>
+          <Recommendations report={report} budget={budget} labels={labels} selected={selected} onSelect={setSelected} />
+          <p className="mt-2 text-xs text-ink-2">Ranked by reduction per lakh BDT of likely (placeholder) cost.</p>
+        </Card>
 
-function List({ title, items, mono = false }: { title: string; items: string[]; mono?: boolean }) {
-  return (
-    <div>
-      <h3 className="font-display font-semibold">{title}</h3>
-      <ul className={`mt-2 list-inside list-disc space-y-1 text-sm text-ink-2 ${mono ? "font-mono text-xs" : ""}`}>
-        {items.map((i) => <li key={i}>{i}</li>)}
-      </ul>
+        <Card eyebrow="Trade-off" title="Cost versus performance"
+          actions={<label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={showDominated} onChange={(e) => setShowDominated(e.target.checked)} /> dominated</label>}>
+          <ParetoChart report={report} selectedId={selected} onSelect={setSelected} showDominated={showDominated} budget={budget} />
+        </Card>
+
+        <Card eyebrow="Uncertainty" title="What moves the result most">
+          <SensitivityChart report={report} />
+          <p className="mt-3 text-xs text-ink-2">P10/P50/P90 bands: {report.uncertainty_method.method}, n={report.uncertainty_method.samples}; inputs {report.uncertainty_method.inputs.join("; ")}.</p>
+        </Card>
+
+        <Card eyebrow="Hourly" title="Temperatures, hottest two weeks">
+          <SeriesChart viz={viz} baselineId={base.id} selectedId={selected} hour={hour} onHour={setHour} />
+        </Card>
+
+        <Card eyebrow="Honesty" title="Assumptions and limitations">
+          <h3 className="font-display text-sm font-semibold">Assumptions</h3>
+          <ul className="mt-1 list-inside list-disc space-y-0.5 text-sm text-ink-2">{report.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
+          <h3 className="mt-3 font-display text-sm font-semibold">Limitations</h3>
+          <ul className="mt-1 list-inside list-disc space-y-0.5 text-sm text-ink-2">{report.limitations.map((a) => <li key={a}>{a}</li>)}</ul>
+        </Card>
+
+        <Provenance report={report} />
+      </div>
     </div>
   );
 }
