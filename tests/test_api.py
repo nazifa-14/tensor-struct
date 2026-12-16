@@ -41,3 +41,29 @@ def test_gates_endpoint(client):
     body = client.get("/api/v1/gates").json()
     assert [g["id"] for g in body["gates"]] == ["G1", "G2", "G3", "G4"]
     assert body["snapshot"]["source"] == "live"
+
+
+def test_report_alias(client):
+    run_id = client.post("/api/v1/runs", json={"name": "r", "days": 3, "mc_samples": 2}).json()["run_id"]
+    assert client.get(f"/api/v1/runs/{run_id}/report").json()["run_id"] == run_id
+
+
+def test_confirm_geometry_gate(client):
+    from tests.test_geometry import L_PLAN
+    assert client.post("/api/v1/buildings/confirm-geometry", json={"outline": []}).status_code == 422
+    c = client.post("/api/v1/buildings/confirm-geometry", json=L_PLAN).json()
+    assert c["confirmed"] and c["engine_fields"]["width_m"] == 12
+    unconfirmed = client.post("/api/v1/runs", json={"geometry": L_PLAN, "days": 3, "mc_samples": 2})
+    assert unconfirmed.status_code == 422 and "not confirmed" in unconfirmed.json()["detail"]
+    ok = client.post("/api/v1/runs", json={"geometry": L_PLAN, "geometry_confirmed_sha256": c["geometry_sha256"],
+                                           "days": 3, "mc_samples": 2})
+    assert ok.status_code == 201 and ok.json()["geometry_sha256"] == c["geometry_sha256"]
+
+
+def test_upload_validation(client):
+    png = b"\x89PNG\r\n\x1a\n" + b"0" * 100
+    r = client.post("/api/v1/uploads/validate", content=png, headers={"content-type": "image/png"})
+    assert r.status_code == 200 and r.json()["content_type"] == "image/png"
+    assert client.post("/api/v1/uploads/validate", content=b"MZ evil", headers={"content-type": "image/png"}).status_code == 415
+    assert client.post("/api/v1/uploads/validate", content=png, headers={"content-type": "application/pdf"}).status_code == 415
+    assert client.post("/api/v1/uploads/validate", content=b"", headers={"content-type": "image/png"}).status_code == 422

@@ -2,7 +2,7 @@
 import random
 from statistics import quantiles
 
-VERSION = "uncertainty-mc-0.1.0"
+VERSION = "uncertainty-mc-oat-0.2.0"
 
 # name: (kind, low, high). "abs" replaces, "mul" scales, "add" shifts. Uniform distributions.
 UNCERTAIN = {
@@ -34,3 +34,13 @@ def percentiles(values):
 
 def describe():
     return [f"{k}: {kind} uniform [{lo}, {hi}]" for k, (kind, lo, hi) in sorted(UNCERTAIN.items())]
+
+
+def one_at_a_time(p, objective):
+    """Swing of the objective when each uncertain input moves alone between its bounds (not Morris)."""
+    rows = []
+    for k, (kind, lo, hi) in sorted(UNCERTAIN.items()):
+        a, b = objective(perturb(p, {k: lo})), objective(perturb(p, {k: hi}))
+        rows.append({"input": k, "kind": kind, "low": lo, "high": hi, "objective_low": round(a, 1),
+                     "objective_high": round(b, 1), "swing": round(abs(b - a), 1)})
+    return sorted(rows, key=lambda r: -r["swing"])

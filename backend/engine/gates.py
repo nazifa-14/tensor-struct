@@ -7,7 +7,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import optimize, run, thermal
+from . import optimize, run, thermal, weather
 
 ROOT = Path(__file__).resolve().parents[2]
 ENERGYPLUS_DIR = ROOT / "validation" / "energyplus"
@@ -68,6 +68,16 @@ def g2():
     got = thermal.simulate(p, _zero_weather(48, 32.0), 26.0)["q_cool_w"][-1]
     expected = h * 6.0 + 8.0 * g["floor_area_total"]
     checks.append(("conditioned load Qc = H(To - Tsp) + Q, relative", abs(got - expected) / expected, 1e-6))
+    # 4. energy balance closes: sum(flows) = C dT + cooling, on a realistic synthetic week, both modes
+    w = weather.generate(91, 7, 7)
+    for mode in ("free_running", "conditioned"):
+        p = run.validate_input({"name": "G2 balance", "mode": mode})
+        g = thermal.derive(p)
+        sim = thermal.simulate(p, w, 30.0)
+        gains = sum(sum(v) for v in sim["flows"].values()) * 3600
+        stored = g["c"] * (sim["t_end"] - 30.0) + sum(sim["q_cool_w"]) * 3600
+        scale = sum(abs(x) for v in sim["flows"].values() for x in v) * 3600
+        checks.append((f"energy balance closure ({mode}), relative", abs(gains - stored) / scale, 1e-9))
     evidence = [{"check": c, "error": float(f"{e:.3g}"), "tolerance": t, "result": "pass" if e <= t else "fail"}
                 for c, e, t in checks]
     passed = all(e["result"] == "pass" for e in evidence)

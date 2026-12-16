@@ -7,8 +7,8 @@ import { ParetoChart } from "@/components/ParetoChart";
 import { SeriesChart } from "@/components/SeriesChart";
 import { Badge, ErrorState, Skeleton, Mono, Section, MetricTile, SectionDivider } from "@/components/ui/primitives";
 import { api, useData, type Report, type Viz } from "@/lib/api";
-import { bdt, FLAG_TEXT, hourLabel, modeLabel, num } from "@/lib/format";
-import { defaultPackage, hottestHour, sunAt, tempRange } from "@/lib/runView";
+import { bdt, FLAG_TEXT, modeLabel, num } from "@/lib/format";
+import { defaultPackage, hottestHour, labelAt, sunAt, tempRange, vizBuilding } from "@/lib/runView";
 
 export default function RunPage() {
   const { id } = useParams<{ id: string }>();
@@ -36,7 +36,7 @@ function RunView({ report, viz }: { report: Report; viz: Viz }) {
   const obj = report.objective;
   const change = base.objective ? ((pkg.objective - base.objective) / base.objective) * 100 : 0;
   const nHours = viz.series.t_out.length;
-  const tIn = viz.series.t_in[selected];
+  const tIn = viz.series.zone_t[selected];
   const sorted = [...report.packages].sort((a, b) => a.cost_bdt.low + a.cost_bdt.high - b.cost_bdt.low - b.cost_bdt.high);
 
   return (
@@ -75,11 +75,11 @@ function RunView({ report, viz }: { report: Report; viz: Viz }) {
             <ParetoChart report={report} selectedId={selected} onSelect={setSelected} />
           </div>
           <div className="flex flex-col gap-3">
-            <MassingView building={viz.building} interventions={pkg.interventions} tempC={tIn ? tIn[hour] : null}
+            <MassingView building={vizBuilding(viz)} interventions={pkg.interventions} tempC={tIn ? tIn[hour] : null}
               tempRange={tempRange(viz)} sun={sunAt(viz, hour)}
-              caption={<>run {report.run_id} · {pkg.id} · {hourLabel(viz.series.start_doy, hour)}</>} />
+              caption={<>run {report.run_id} · {pkg.id} · {labelAt(viz, hour)}</>} />
             <label className="flex flex-col gap-1 font-mono text-xs text-ink-2">
-              Hour: {hourLabel(viz.series.start_doy, hour)} · outdoor {num(viz.series.t_out[hour], 1)} °C
+              Hour: {labelAt(viz, hour)} · outdoor {num(viz.series.t_out[hour], 1)} °C
               {tIn && <> · indoor ({pkg.id}) {num(tIn[hour], 1)} °C</>}
               <input type="range" min={0} max={nHours - 1} value={hour} onChange={(e) => setHour(Number(e.target.value))}
                 className="accent-[var(--color-accent)]" aria-label="Hour of the simulated period" />

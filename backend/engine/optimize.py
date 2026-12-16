@@ -1,7 +1,7 @@
 """Exhaustive package enumeration and Pareto filtering (cost vs objective, both minimised)."""
 from itertools import combinations
 
-VERSION = "optimizer-enumerate-0.1.0"
+VERSION = "optimizer-enumerate-0.2.0"
 
 
 def packages(item_ids):

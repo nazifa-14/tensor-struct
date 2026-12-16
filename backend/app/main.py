@@ -5,10 +5,12 @@ import re
 from functools import lru_cache
 from pathlib import Path
 
-from fastapi import Body, FastAPI, HTTPException
+import hashlib
+
+from fastapi import Body, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.engine import gates, run
+from backend.engine import gates, geometry, run
 
 DATA_DIR = Path(os.environ.get("TENSOR_DATA_DIR", Path(__file__).resolve().parents[2] / "data"))
 RUN_ID = re.compile(r"^[0-9a-f]{12}$")
@@ -53,6 +55,11 @@ def get_run(run_id: str):
     return _read("runs", run_id)
 
 
+@app.get("/api/v1/runs/{run_id}/report")
+def get_report(run_id: str):
+    return _read("runs", run_id)
+
+
 @app.get("/api/v1/runs/{run_id}/viz")
 def get_viz(run_id: str):
     return _read("viz", run_id)
@@ -89,3 +96,37 @@ def create_run(body: dict = Body(...)):
         except FileExistsError:
             pass  # same input hash, so the stored run is the same result
     return _read("runs", report["run_id"])
+
+
+@app.post("/api/v1/buildings/confirm-geometry")
+def confirm_geometry(body: dict = Body(...)):
+    """Validate a GeometryProposal. The returned geometry_sha256 must accompany the geometry when creating a run."""
+    try:
+        g = geometry.analyse(body)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    return {"confirmed": True, "geometry_sha256": g["geometry_sha256"], "engine_fields": g["engine_fields"],
+            "summary": g["summary"], "proposal": g["proposal"]}
+
+
+MAX_UPLOAD = 10 * 1024 * 1024
+SIGNATURES = {b"\x89PNG\r\n\x1a\n": "image/png", b"\xff\xd8\xff": "image/jpeg", b"%PDF-": "application/pdf"}
+
+
+@app.post("/api/v1/uploads/validate")
+async def validate_upload(request: Request):
+    """Check a plan file by its bytes (not its name or declared type). Nothing is stored."""
+    data = await request.body()
+    if not data:
+        raise HTTPException(422, "empty upload")
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "file larger than 10 MB")
+    sniffed = next((kind for sig, kind in SIGNATURES.items() if data.startswith(sig)), None)
+    if sniffed is None and data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        sniffed = "image/webp"
+    if sniffed is None:
+        raise HTTPException(415, "unsupported file: use PNG, JPEG, WebP or PDF")
+    declared = request.headers.get("content-type", "").split(";")[0].strip()
+    if declared and declared != "application/octet-stream" and declared != sniffed:
+        raise HTTPException(415, f"declared type {declared} does not match file content ({sniffed})")
+    return {"ok": True, "content_type": sniffed, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}

@@ -5,8 +5,8 @@ import { MassingView } from "@/components/MassingView";
 import { ParetoChart } from "@/components/ParetoChart";
 import { ErrorState, Skeleton, Mono, Section, SectionDivider } from "@/components/ui/primitives";
 import { api, useData } from "@/lib/api";
-import { hourLabel, num } from "@/lib/format";
-import { hottestHour, sunAt, tempRange } from "@/lib/runView";
+import { num } from "@/lib/format";
+import { hottestHour, labelAt, sunAt, tempRange, vizBuilding } from "@/lib/runView";
 
 const PIPELINE = [
   ["climate", "Climate and site"],
@@ -64,9 +64,9 @@ export default function Home() {
         </div>
         <div>
           {viz.error ? <ErrorState message={viz.error} /> : v && r ? (
-            <MassingView className="h-[340px] md:h-[420px]" building={v.building} interventions={[]}
-              tempC={v.series.t_in[r.baseline_id][hour]} tempRange={tempRange(v)} sun={sunAt(v, hour)}
-              caption={<>run {r.run_id} · baseline · hottest hour ({hourLabel(v.series.start_doy, hour)}) · synthetic climate</>} />
+            <MassingView className="h-[340px] md:h-[420px]" building={vizBuilding(v)} interventions={[]}
+              tempC={v.series.zone_t[r.baseline_id][hour]} tempRange={tempRange(v)} sun={sunAt(v, hour)}
+              caption={<>run {r.run_id} · baseline · hottest hour ({labelAt(v, hour)}) · synthetic climate</>} />
           ) : <Skeleton label="Skeleton 3D model from stored run" />}
         </div>
       </section>

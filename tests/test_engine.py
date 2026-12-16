@@ -47,10 +47,50 @@ def test_free_running_report_has_no_cooling_energy():
     assert report["scenario"]["scenario_not_forecast"] is True
     assert "night_ventilation" in {it["id"] for it in report["catalog"]["items"]}
     hours = SMALL["days"] * 24
-    assert len(viz["series"]["t_out"]) == len(viz["sun"]["alt_deg"]) == hours
-    pareto = {p["id"] for p in report["packages"] if p["pareto"]} | {"P00"}
-    assert set(viz["series"]["t_in"]) == pareto == set(viz["packages"])
-    assert all(len(v) == hours for v in viz["series"]["t_in"].values())
+    s = viz["series"]
+    assert s["hours"] == hours == len(s["t_out"]) == len(viz["sun"]["alt_deg"])
+    assert set(s["zone_t"]) == set(s["ach"]) == set(viz["packages"]) == {p["id"] for p in report["packages"]}
+    assert all(len(v) == hours for v in s["zone_t"].values())
+    assert len(viz["daily"]["t_out_max"]) == SMALL["days"]
+
+
+def test_viz_contract_shape():
+    _, viz = run.analyze(SMALL)
+    assert viz["schema_version"] == "viz/2" and viz["scenario_not_forecast"] is True
+    g = viz["geometry"]
+    assert g["kind"] == "rectangle" and g["windows"] is None and len(g["footprint"]) == 4
+    assert [f["facade"] for f in g["facades"]] == ["N", "E", "S", "W"]
+    assert {f["exposure_class"] for f in g["facades"]} <= {"high", "medium", "low"}
+    assert set(viz["interventions"].values()) <= set(run.INTERVENTION_VISUALS.values())
+    assert viz["engine_versions"] == run.ENGINE_VERSIONS
+
+
+def test_focus_window_is_hottest():
+    t = [20.0] * 24 * 20 + [35.0] * 24 * 14 + [20.0] * 24 * 6
+    assert run.focus_window(t, 40) == (24 * 20, 24 * 14)
+
+
+def test_heat_balance_and_costs():
+    report, _ = run.analyze(SMALL)
+    for p in report["packages"]:
+        c = p["cost_bdt"]
+        assert c["low"] <= c["likely"] <= c["high"]
+        hb = p["heat_balance"]
+        assert set(hb["kwh"]) == {"roof", "walls", "windows", "ventilation", "internal"}
+        assert sum(b["kwh"] for b in hb["by_surface"]) == pytest.approx(sum(hb["kwh"].values()), abs=0.5)
+    rows = report["sensitivity"]["rows"]
+    assert [r["swing"] for r in rows] == sorted((r["swing"] for r in rows), reverse=True)
+
+
+def test_energy_balance_closes():
+    from backend.engine import thermal, weather
+    w = weather.generate(91, 5, 3)
+    for mode in ("free_running", "conditioned"):
+        p = run.validate_input({"mode": mode})
+        sim = thermal.simulate(p, w, 29.0)
+        gains = sum(sum(v) for v in sim["flows"].values()) * 3600
+        stored = thermal.derive(p)["c"] * (sim["t_end"] - 29.0) + sum(sim["q_cool_w"]) * 3600
+        assert gains == pytest.approx(stored, rel=1e-9)
 
 
 def test_conditioned_report():
@@ -58,7 +98,7 @@ def test_conditioned_report():
     assert "SENSIBLE_ONLY_COOLING_NO_LATENT" in report["flags"]
     assert "night_ventilation" not in {it["id"] for it in report["catalog"]["items"]}
     assert report["objective"]["key"] == "cooling_kwh_elec"
-    assert viz["series"]["comfort_upper"] is None
+    assert viz["series"]["comfort_upper"] is None and viz["daily"]["comfort_upper"] is None
 
 
 def test_packages_never_worse_than_baseline_inputs():
