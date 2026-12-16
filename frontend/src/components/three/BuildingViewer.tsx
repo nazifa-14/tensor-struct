@@ -46,9 +46,11 @@ export interface ViewerProps {
   caption?: ReactNode;
   legend?: ReactNode;
   label: string;
+  /** Called once the 3D scene has mounted (for example to hide a poster). */
+  onReady?: () => void;
 }
 
-export function BuildingViewer({ models, sun = null, xray: xrayProp, assemble, controls = true, transparent, className = "h-[420px]", caption, legend, label }: ViewerProps) {
+export function BuildingViewer({ models, sun = null, xray: xrayProp, assemble, controls = true, transparent, className = "h-[420px]", caption, legend, label, onReady }: ViewerProps) {
   const reducedMotion = useMedia("(prefers-reduced-motion: reduce)");
   const lowPower = useMedia("(pointer: coarse)");
   const [gl, setGl] = useState<boolean | null>(null);
@@ -76,7 +78,7 @@ export function BuildingViewer({ models, sun = null, xray: xrayProp, assemble, c
   }, [assemble, reducedMotion]);
 
   const xray = Math.max(assembly, reducedMotion && xrayProp !== undefined ? 0 : xrayProp ?? xrayState);
-  const onApi = useCallback((a: { screenshot: () => string }) => { api.current = a; }, []);
+  const onApi = useCallback((a: { screenshot: () => string }) => { api.current = a; onReady?.(); }, [onReady]);
   const choose = (p: CameraPreset) => { setPreset(p); setNonce((n) => n + 1); };
   const screenshot = () => {
     const url = api.current?.screenshot();
@@ -89,7 +91,7 @@ export function BuildingViewer({ models, sun = null, xray: xrayProp, assemble, c
   const first = models[0]?.geometry;
 
   return (
-    <figure className="flex flex-col border border-concrete-200 bg-paper" aria-label={label}>
+    <figure className={`flex flex-col ${transparent ? "" : "border border-concrete-200 bg-paper"}`} aria-label={label}>
       <div className={`relative ${className}`} role="img" aria-label={`${label}. Drag to orbit, scroll to zoom.`}>
         {gl === false || !first ? (
           <PlanFallback models={models} />

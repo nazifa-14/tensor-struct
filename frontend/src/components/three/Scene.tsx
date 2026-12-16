@@ -326,8 +326,8 @@ export default function Scene(props: SceneProps) {
         <shadowMaterial opacity={highContrast ? 0.1 : 0.16} />
       </mesh>
       {!highContrast && <ContactShadows position={[bounds.cx, 0.002, bounds.cz]} scale={bounds.size * 3} opacity={0.35} blur={2.4} far={8} resolution={512} frames={1} />}
-      <Grid infiniteGrid position={[0, -0.01, 0]} cellSize={1} sectionSize={5} cellThickness={0.6} sectionThickness={1}
-        cellColor={highContrast ? "#cccccc" : "#d6d0c4"} sectionColor={highContrast ? "#888888" : "#a09a8f"} fadeDistance={bounds.size * 5} fadeStrength={1.5} />
+      {!transparent && <Grid infiniteGrid position={[0, -0.01, 0]} cellSize={1} sectionSize={5} cellThickness={0.6} sectionThickness={1}
+        cellColor={highContrast ? "#cccccc" : "#d6d0c4"} sectionColor={highContrast ? "#888888" : "#a09a8f"} fadeDistance={bounds.size * 5} fadeStrength={1.5} />}
       <ScaleCues bounds={bounds} />
       {props.showDimensions && <Dimensions bounds={bounds} />}
 
@@ -356,7 +356,8 @@ export default function Scene(props: SceneProps) {
         </Html>
       )}
 
-      {!highContrast && !lowPower && (
+      {/* postprocessing does not preserve a transparent background, so the hero (transparent) skips it */}
+      {!highContrast && !lowPower && !transparent && (
         <EffectComposer multisampling={0} enableNormalPass={false}>
           <N8AO halfRes aoRadius={1.6} intensity={2.2} distanceFalloff={0.8} />
           <SMAA />
