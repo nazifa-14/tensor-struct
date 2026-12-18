@@ -67,3 +67,29 @@ def test_upload_validation(client):
     assert client.post("/api/v1/uploads/validate", content=b"MZ evil", headers={"content-type": "image/png"}).status_code == 415
     assert client.post("/api/v1/uploads/validate", content=png, headers={"content-type": "application/pdf"}).status_code == 415
     assert client.post("/api/v1/uploads/validate", content=b"", headers={"content-type": "image/png"}).status_code == 422
+
+
+def test_jobs_report_progress_and_store_run(client):
+    import time
+    job = client.post("/api/v1/jobs", json={"name": "job test", "days": 3, "mc_samples": 2}).json()
+    assert job["status"] in ("queued", "running")
+    for _ in range(200):
+        state = client.get(f"/api/v1/jobs/{job['job_id']}").json()
+        if state["status"] in ("done", "failed"):
+            break
+        time.sleep(0.05)
+    assert state["status"] == "done", state
+    assert client.get(f"/api/v1/runs/{state['run_id']}").status_code == 200
+    assert client.post("/api/v1/jobs", json={"floors": 99}).status_code == 422
+    assert client.get("/api/v1/jobs/nope").status_code == 404
+
+
+def test_assistant_and_climate(client):
+    run_id = client.post("/api/v1/runs", json={"name": "a", "days": 3, "mc_samples": 2}).json()["run_id"]
+    a = client.post(f"/api/v1/runs/{run_id}/assistant", json={"question": "Where does the heat come from?"}).json()
+    assert a["validated"] and a["intent"] == "heat_sources" and a["run_id"] == run_id
+    assert client.post(f"/api/v1/runs/{run_id}/assistant", json={"question": ""}).status_code == 422
+    assert len(client.get(f"/api/v1/runs/{run_id}/assistant").json()["answers"]) == 7
+    c = client.get("/api/v1/climate", params={"scenario": "heatwave_stress_test"}).json()
+    assert c["summary"]["heatwave_days"] and len(c["daily"]["t_max"]) == c["summary"]["days"]
+    assert client.get("/api/v1/climate", params={"scenario": "ice_age"}).status_code == 422

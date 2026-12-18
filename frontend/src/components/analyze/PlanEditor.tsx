@@ -61,7 +61,7 @@ export function PlanEditor(props: PlanEditorProps) {
     ro.observe(el);
     return () => ro.disconnect();
   }, [image.w]);
-  useEffect(() => setRoomDraft([]), [tool]);
+  useEffect(() => { setRoomDraft([]); }, [tool]);
 
   const tol = HANDLE * 1.6 / k;
   const toImg = (e: PointerEvent): Px => {

@@ -26,5 +26,5 @@ def test_demo_data_is_fresh():
 def test_sample_plan_points_at_a_stored_run():
     sample = load("sample-plan.json")
     ids = {r["run_id"] for r in load("runs.json")}
-    assert sample["run_id"] in ids
+    assert sample["run_id"] in ids and sample["context"]["budget_bdt"] > 0
     assert load(f"runs/{sample['run_id']}.json")["geometry_sha256"] == sample["geometry_sha256"]

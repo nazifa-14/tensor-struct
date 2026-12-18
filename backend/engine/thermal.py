@@ -7,7 +7,7 @@ Besides indoor temperature the model returns the hourly heat flow into the zone 
 envelope component. They close the energy balance exactly:
     sum(flows) * 3600 = C * (T_end - T_start) + sum(q_cool) * 3600
 """
-VERSION = "thermal-1r1c-0.2.0"
+VERSION = "thermal-1r1c-0.3.0"
 RSE = 0.04  # m2K/W external surface resistance (sol-air)
 RHO_CP_AIR = 1200.0  # J/m3K
 SUBSTEPS = 6
@@ -46,10 +46,11 @@ def simulate(p, w, t_init):
     ua = {"roof": p["roof_u"] * g["roof"]}
     solar = {"roof": ua["roof"] * p["roof_absorptance"] * RSE}
     for f in FACADES:
+        shade = p["ew_shade_factor"] if f in ("E", "W") else 1.0  # trees shade the low east and west sun
         ua[f"walls_{f}"] = p["wall_u"] * g["wall"][f]
         ua[f"windows_{f}"] = p["window_u"] * g["win"][f]
-        solar[f"walls_{f}"] = ua[f"walls_{f}"] * p["wall_absorptance"] * RSE
-        solar[f"windows_{f}"] = g["win"][f] * p["window_shgc"] * p["window_shading_factor"]
+        solar[f"walls_{f}"] = ua[f"walls_{f}"] * p["wall_absorptance"] * RSE * shade
+        solar[f"windows_{f}"] = g["win"][f] * p["window_shgc"] * p["window_shading_factor"] * shade
 
     t = t_init
     t_in, q_cool, ach_out = [], [], []

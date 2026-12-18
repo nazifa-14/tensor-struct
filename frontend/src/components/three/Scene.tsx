@@ -52,7 +52,9 @@ function layout(models: ModelInput[]) {
   let cursor = 0;
   const placed: Placed[] = models.map((model) => {
     const has = (id: string) => model.interventions.includes(id);
-    const spec = buildingToMeshSpec(model.geometry, { shading: has("external_shading"), vents: has("night_ventilation"), roofInsulation: has("roof_insulation") });
+    const spec = buildingToMeshSpec(model.geometry, {
+      shading: has("external_shading"), vents: has("night_ventilation") || has("cross_ventilation"), roofInsulation: has("roof_insulation"),
+    });
     const offsetX = cursor - spec.bounds.minX;
     cursor += spec.bounds.maxX - spec.bounds.minX + GAP;
     return { model, spec, offsetX };
@@ -90,7 +92,7 @@ function Model({ placed, planes, highContrast, onHover, onRoom }: {
   const built = useMemo(() => buildGeometries(spec, offsetX), [spec, offsetX]);
   useEffect(() => () => built.dispose(), [built]);
   const has = (id: string) => model.interventions.includes(id);
-  const coolRoof = has("cool_roof"), lowE = has("low_e_glazing");
+  const coolRoof = has("cool_roof"), lowE = has("low_e_glazing"), film = has("window_film"), render = has("wall_insulation");
   const overlayColor = model.overlay ? heatColor(model.overlay.tempC, model.overlay.range) : null;
 
   const mats = useMemo(() => {
@@ -98,12 +100,12 @@ function Model({ placed, planes, highContrast, onHover, onRoom }: {
     const std = (color: string, extra: THREE.MeshStandardMaterialParameters = {}) =>
       new THREE.MeshStandardMaterial({ color, roughness: 0.9, clippingPlanes: solid, ...extra });
     return {
-      concrete: std(highContrast ? "#ffffff" : MATERIALS.concrete),
+      concrete: std(highContrast ? "#ffffff" : render ? MATERIALS.render : MATERIALS.concrete),
       roof: std(highContrast ? "#ffffff" : coolRoof ? MATERIALS.coolRoof : MATERIALS.roof, { emissive: coolRoof && !highContrast ? "#2a2a26" : "#000000" }),
       roofLayer: std(MATERIALS.insulation),
       frame: std(MATERIALS.frame, { roughness: 0.5, metalness: 0.2 }),
       glass: new THREE.MeshPhysicalMaterial({
-        color: lowE ? MATERIALS.glassLowE : MATERIALS.glass, transparent: true, opacity: 0.35, roughness: 0.08,
+        color: lowE ? MATERIALS.glassLowE : film ? MATERIALS.glassFilm : MATERIALS.glass, transparent: true, opacity: 0.35, roughness: 0.08,
         metalness: 0.1, clearcoat: 1, clippingPlanes: solid, depthWrite: false,
       }),
       fin: std(highContrast ? "#ffffff" : MATERIALS.fin),
@@ -111,7 +113,7 @@ function Model({ placed, planes, highContrast, onHover, onRoom }: {
       edges: new THREE.LineBasicMaterial({ color: highContrast ? "#000000" : MATERIALS.edge, transparent: !highContrast, opacity: highContrast ? 1 : 0.55, clippingPlanes: solid }),
       xray: new THREE.LineBasicMaterial({ color: highContrast ? "#000000" : MATERIALS.xray, transparent: true, opacity: 0.85, clippingPlanes: [planes.wire, planes.section] }),
     };
-  }, [planes, highContrast, coolRoof, lowE]);
+  }, [planes, highContrast, coolRoof, lowE, film, render]);
   useEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats]);
 
   const zoneMat = useMemo(() => overlayColor
@@ -148,6 +150,7 @@ function Model({ placed, planes, highContrast, onHover, onRoom }: {
       {(model.geometry.rooms ?? []).map((r) => (
         <RoomShape key={r.name} room={r} offsetX={offsetX} section={planes.section} onPick={onRoom} />
       ))}
+      {has("vegetation_shading") && <ShadeTrees spec={spec} offsetX={offsetX} />}
       {model.overlay?.ach != null && model.overlay.ach > model.overlay.achBase + 0.05 && (
         <Airflow spec={spec} offsetX={offsetX} ach={model.overlay.ach} />
       )}
@@ -179,6 +182,24 @@ function RoomShape({ room, offsetX, section, onPick }: { room: { name: string; p
         <meshBasicMaterial color={MATERIALS.xray} transparent opacity={0.08} clippingPlanes={[section]} side={THREE.DoubleSide} />
       </mesh>
       <Line points={outline} color={MATERIALS.xray} lineWidth={1} dashed dashSize={0.3} gapSize={0.2} />
+    </group>
+  );
+}
+
+/** Intervention visual: shade trees along the east and west facades (the modelled effect is a cut in E/W sun). */
+function ShadeTrees({ spec, offsetX }: { spec: MeshSpec; offsetX: number }) {
+  const { minX, maxX, minZ, maxZ } = spec.bounds;
+  const zs = [0.2, 0.5, 0.8].map((t) => minZ + t * (maxZ - minZ));
+  const pos = [...zs.map((z) => [maxX + 2.4, z]), ...zs.map((z) => [minX - 2.4, z])];
+  const h = Math.min(spec.height * 0.8, 9);
+  return (
+    <group>
+      {pos.map(([x, z], i) => (
+        <group key={i} position={[x + offsetX, 0, z]}>
+          <mesh position={[0, h * 0.35, 0]} castShadow><cylinderGeometry args={[0.14, 0.2, h * 0.7, 6]} /><meshStandardMaterial color={MATERIALS.trunk} roughness={1} /></mesh>
+          <mesh position={[0, h * 0.8, 0]} castShadow><icosahedronGeometry args={[Math.max(1.4, h * 0.28), 0]} /><meshStandardMaterial color="#8fa37e" roughness={1} flatShading /></mesh>
+        </group>
+      ))}
     </group>
   );
 }

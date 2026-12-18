@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GatePanel } from "@/components/GatePanel";
 import { Hero } from "@/components/landing/Hero";
 import { ParetoChart } from "@/components/ParetoChart";
+import { Icon, type IconName } from "@/components/shell/icons";
 import { ButtonLink, ErrorState, Mono, Section, SectionDivider, Skeleton } from "@/components/ui/primitives";
 import { api, useData, type Report } from "@/lib/api";
 import { bdt, num } from "@/lib/format";
@@ -16,6 +17,15 @@ const PIPELINE = [
   ["thermal", "Thermal physics", "Hour-by-hour indoor temperature and heat flows"],
   ["optimization", "Optimization", "Every package, then the cost–comfort front"],
   ["uncertainty", "Uncertainty and report", "P10–P90 bands, sensitivity, hashes"],
+];
+
+const CAPABILITIES: [IconName, string, string][] = [
+  ["plus", "Three ways in", "Upload a plan and get an outline suggestion, trace it yourself, or type the dimensions. You confirm the geometry before anything runs."],
+  ["layers", "Every combination of interventions", "Roof, walls, glazing, shading, trees and ventilation, with exclusions for options that cannot be combined."],
+  ["report", "Budget-aware recommendation", "Set a budget and a priority; the optimizer recommends a package and shows the fields behind each reason."],
+  ["chat", "An assistant that cites its numbers", "Ask why a package was chosen or what to do next. Every number is checked against the stored run."],
+  ["shield", "Heatwave stress test", "Re-run the same building through a hotter week to see which packages hold up."],
+  ["cube", "A model you can read", "Architectural 3D with solid and X-ray views, the sun, the wind and the simulated indoor temperature."],
 ];
 
 const AUDIENCES = [
@@ -35,6 +45,7 @@ const HEAT_CARDS = [
 function Problem({ report }: { report: Report }) {
   const base = report.packages.find((p) => p.id === report.baseline_id)!;
   const hb = base.heat_balance;
+  if (!hb) return null;
   const heatIn = HEAT_CARDS.reduce((s, c) => s + Math.max(0, hb.kwh[c.id]), 0) || 1;
   return (
     <div className="grid gap-px border border-concrete-200 bg-concrete-200 sm:grid-cols-2 lg:grid-cols-4">
@@ -111,6 +122,18 @@ export default function Home() {
               </li>
             ))}
           </ol>
+        </Section>
+
+        <Section eyebrow="What it does" title="From a drawing to a decision you can defend">
+          <div className="grid gap-px border border-concrete-200 bg-concrete-200 sm:grid-cols-2 lg:grid-cols-3">
+            {CAPABILITIES.map(([icon, title, text]) => (
+              <div key={title} className="flex flex-col gap-2 bg-paper p-5">
+                <span className="flex h-9 w-9 items-center justify-center border border-accent text-accent"><Icon name={icon} size={18} /></span>
+                <h3 className="font-display font-semibold">{title}</h3>
+                <p className="text-sm text-ink-2">{text}</p>
+              </div>
+            ))}
+          </div>
         </Section>
 
         <Section eyebrow="Live preview · stored run" title="Every package on one chart">

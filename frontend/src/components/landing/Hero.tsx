@@ -64,7 +64,7 @@ export function Hero({ report, viz }: { report: Report | null; viz: Viz | null }
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <ButtonLink href={report ? `/runs/${report.run_id}` : "/runs"} variant="primary">Explore the demo</ButtonLink>
-              <ButtonLink href="/analyze">Start an analysis</ButtonLink>
+              <ButtonLink href="/analyze?sample=1">Try the sample building</ButtonLink>
             </div>
           </div>
           <div className="lg:col-span-7">

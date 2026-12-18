@@ -7,7 +7,7 @@ const MEANING: Record<string, string> = {
   G1: "Compares the thermal engine with EnergyPlus on published ASHRAE 140 cases, using ASHRAE Guideline 14 hourly limits (CVRMSE ≤ 30%, |NMBE| ≤ 10%) and one held-out case. Only genuine EnergyPlus-generated references count.",
   G2: "Checks the thermal engine against closed-form solutions: steady state, free exponential decay, conditioned load, and energy-balance closure on a realistic week.",
   G3: "Cross-checks the Pareto filter against an independent implementation, confirms every package is enumerated, and confirms identical inputs give identical output hashes.",
-  G4: "Would check that every number an assistant states links to a stored run field. No assistant exists yet.",
+  G4: "Checks that every number the engineering assistant states comes from a tool over the stored run, on the suggested questions and on adversarial prompts (injections, requests for guarantees or certification), and that the validator rejects invented numbers.",
 };
 
 function Evidence({ gate }: { gate: Gates["gates"][number] }) {

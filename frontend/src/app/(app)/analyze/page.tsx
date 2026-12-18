@@ -1,6 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { ContextForm, type Context } from "@/components/analyze/ContextForm";
 import { PlanEditor, type Selection, type Tool } from "@/components/analyze/PlanEditor";
 import { BuildingViewer, type ModelInput } from "@/components/three/BuildingViewer";
@@ -9,7 +9,8 @@ import { Badge, Button, Card, ErrorState, IllustrativeBadge, PageHeader, Skeleto
 import { api, DEMO_MODE, useData, type Confirmation, type SamplePlan } from "@/lib/api";
 import { analyse, toWorld, type Proposal } from "@/lib/geometry";
 import { IMPORTERS, PLANNED_IMPORTERS } from "@/lib/importers";
-import { EMPTY_TRACE, fitOpening, edgeLengthM, fromProposal, pruneOpenings, sameJson, scaleFrom, toProposal, type Calibration, type Px, type TraceState } from "@/lib/trace";
+import { suggestOutline } from "@/lib/autotrace";
+import { EMPTY_TRACE, fitOpening, edgeLengthM, fromProposal, gridPaper, pruneOpenings, rectanglePlan, sameJson, scaleFrom, toProposal, type Calibration, type Px, type TraceState } from "@/lib/trace";
 import { num } from "@/lib/format";
 
 const STEPS = [
@@ -22,10 +23,41 @@ const STEPS = [
 ] as const;
 type StepId = (typeof STEPS)[number]["id"];
 const STAGES = ["Climate and site", "Geometry", "Thermal physics", "Optimization", "Uncertainty and report"];
+const ENGINE_STAGES = ["climate", "geometry", "thermal", "optimization", "uncertainty"];
+const DRAFT_KEY = "tensor:analyze-draft";
+const DIM_PX = 30; // grid paper scale for plans entered as dimensions
 const ENGINE_FIELDS = ["wall_u", "roof_u", "roof_absorptance", "wall_absorptance", "thermal_mass_kj_m2k", "window_u", "window_shgc",
   "window_shading_factor", "window_open_fraction", "ach_open", "ach_infiltration", "internal_gains_w_m2", "cooling_setpoint_c", "cooling_cop"];
 
-type Underlay = { url: string; w: number; h: number; kind: "sample" | "upload"; name: string; sha256?: string };
+type Underlay = { url: string; w: number; h: number; kind: "sample" | "upload" | "dimensions"; name: string; sha256?: string };
+type Dims = { width: number; depth: number; floors: number; floorHeight: number; north: number; wwr: Record<"N" | "E" | "S" | "W", number> };
+
+function readDraft() {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null; // storage blocked or corrupt: start fresh
+  }
+}
+
+function imagePixels(url: string, maxW = 900) {
+  return new Promise<{ data: ImageData; scale: number }>((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, maxW / (img.naturalWidth || maxW));
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * scale));
+      c.height = Math.max(1, Math.round(img.naturalHeight * scale));
+      const g = c.getContext("2d");
+      if (!g) return reject(new Error("Canvas unavailable"));
+      g.drawImage(img, 0, 0, c.width, c.height);
+      resolve({ data: g.getImageData(0, 0, c.width, c.height), scale });
+    };
+    img.onerror = () => reject(new Error("The image could not be read."));
+    img.src = url;
+  });
+}
 
 function loadImage(url: string) {
   return new Promise<{ w: number; h: number }>((resolve, reject) => {
@@ -41,6 +73,39 @@ async function sha256Hex(file: File) {
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
+function DimensionsForm({ onCreate }: { onCreate: (d: Dims) => void }) {
+  const [d, setD] = useState<Dims>({ width: 10, depth: 12, floors: 3, floorHeight: 3, north: 0, wwr: { N: 0.2, E: 0.15, S: 0.2, W: 0.15 } });
+  const field = (label: string, key: "width" | "depth" | "floors" | "floorHeight" | "north", min: number, max: number, step: number) => (
+    <label key={key} className="flex flex-col gap-1 text-sm">{label}
+      <input type="number" min={min} max={max} step={step} value={d[key]} onChange={(e) => setD({ ...d, [key]: Number(e.target.value) })}
+        className="w-28 border border-concrete-400 bg-paper px-2 py-1 font-mono" />
+    </label>
+  );
+  const valid = d.width >= 3 && d.width <= 60 && d.depth >= 3 && d.depth <= 60 && d.floors >= 1 && d.floors <= 10 && d.floorHeight >= 2.4 && d.floorHeight <= 5;
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap gap-4">
+        {field("Width, east–west (m)", "width", 3, 60, 0.5)}
+        {field("Depth, north–south (m)", "depth", 3, 60, 0.5)}
+        {field("Floors", "floors", 1, 10, 1)}
+        {field("Floor height (m)", "floorHeight", 2.4, 5, 0.1)}
+        {field("North, ° clockwise from plan top", "north", 0, 359, 5)}
+      </div>
+      <fieldset className="flex flex-wrap gap-4 text-sm">
+        <legend className="mb-1">Window-to-wall ratio per facade (0–0.8)</legend>
+        {(["N", "E", "S", "W"] as const).map((f) => (
+          <label key={f} className="flex items-center gap-1">{f}
+            <input type="number" min={0} max={0.8} step={0.05} value={d.wwr[f]} onChange={(e) => setD({ ...d, wwr: { ...d.wwr, [f]: Number(e.target.value) } })}
+              className="w-20 border border-concrete-400 bg-paper px-2 py-1 font-mono" />
+          </label>
+        ))}
+      </fieldset>
+      <div><Button variant="primary" disabled={!valid} onClick={() => onCreate(d)}>Create plan</Button></div>
+      <p className="text-xs text-ink-2">Creates a rectangular plan on grid paper with windows in bays matching these ratios. You can still edit it before confirming.</p>
+    </div>
+  );
+}
+
 export default function AnalyzePage() {
   const sample = useData("sample-plan", api.samplePlan);
   return sample.error ? <ErrorState message={sample.error} /> : sample.data ? <Analyze sample={sample.data} /> : <Skeleton className="h-96" label="Preparing the analysis workspace" />;
@@ -48,7 +113,7 @@ export default function AnalyzePage() {
 
 function Analyze({ sample }: { sample: SamplePlan }) {
   const router = useRouter();
-  const defaults = sample.input_defaults;
+  const baseDefaults = sample.input_defaults;
   const [step, setStep] = useState<StepId>("upload");
   const [image, setImage] = useState<Underlay | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
@@ -69,9 +134,52 @@ function Analyze({ sample }: { sample: SamplePlan }) {
   const [zoom, setZoom] = useState(1);
   const [confirmed, setConfirmed] = useState<{ key: string; c: Confirmation } | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
-  const [ctx, setCtx] = useState<Context>(() => ({ name: "My building", mode: "free_running", budget: null, values: Object.fromEntries(ENGINE_FIELDS.map((k) => [k, defaults[k]])) }));
+  const [ctx, setCtx] = useState<Context>(() => ({
+    name: "My building", mode: "free_running", buildingType: "house", scenario: "typical_hot_season", priority: "balanced", budget: null,
+    values: Object.fromEntries(ENGINE_FIELDS.map((k) => [k, k === "internal_gains_w_m2" ? sample.building_types.house : baseDefaults[k]])),
+  }));
   const [stage, setStage] = useState(-1);
+  const [progress, setProgress] = useState(0);
   const [runError, setRunError] = useState<string | null>(null);
+  const [suggestNote, setSuggestNote] = useState<string | null>(null);
+  const [draft, setDraft] = useState<{ savedAt: string; kind: string } | null>(null);
+  const keepTraceOnUpload = useRef(false);
+  const defaults: Record<string, number> = useMemo(() => ({ ...baseDefaults, internal_gains_w_m2: sample.building_types[ctx.buildingType] }), [baseDefaults, sample, ctx.buildingType]);
+
+  // drafts: offer to resume once, then autosave as the user works (uploaded images are not stored, only their tracing)
+  useEffect(() => {
+    const d = readDraft();
+    if (d?.savedAt) setDraft({ savedAt: d.savedAt, kind: d.image?.kind ?? "none" });
+  }, []);
+  useEffect(() => {
+    if (!image && !trace.outline.length) return;
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify({
+        savedAt: new Date().toISOString(), step, ctx, trace, pxPerM, originPx, north, floors, floorHeight, scalePts, scaleMetres,
+        image: image && (image.kind === "upload" ? { kind: "upload", name: image.name } : image),
+      }));
+    } catch { /* storage full or blocked: drafts are a convenience only */ }
+  }, [step, ctx, trace, pxPerM, originPx, north, floors, floorHeight, scalePts, scaleMetres, image]);
+
+  const resumeDraft = () => {
+    const d = readDraft();
+    setDraft(null);
+    if (!d) return;
+    setCtx(d.ctx); setTraceState(d.trace); setPxPerM(d.pxPerM); setOriginPx(d.originPx); setNorth(d.north);
+    setFloors(d.floors); setFloorHeight(d.floorHeight); setScalePts(d.scalePts ?? []); setScaleMetres(d.scaleMetres ?? "");
+    if (d.image?.kind === "upload") {
+      keepTraceOnUpload.current = true;
+      setStep("upload");
+      setUploadError(`Draft restored. Choose ${d.image.name} again to continue; your tracing and scale are kept.`);
+    } else if (d.image) {
+      setImage(d.image);
+      setStep(d.step === "review" ? "context" : d.step);
+    }
+  };
+  const discardDraft = () => {
+    try { localStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+    setDraft(null);
+  };
 
   const calib: Calibration | null = pxPerM ? { pxPerM, originPx, northDeg: north, floors, floorHeight } : null;
   const source = useMemo(() => (image?.kind === "sample" ? sample.proposal.source : { kind: "upload", scale_px_per_m: pxPerM ? Math.round(pxPerM * 1000) / 1000 : undefined, file_sha256: image?.sha256 }), [image, pxPerM, sample]);
@@ -137,7 +245,11 @@ function Analyze({ sample }: { sample: SamplePlan }) {
       setPxPerM(c.pxPerM); setOriginPx(c.originPx); setNorth(c.northDeg); setFloors(c.floors); setFloorHeight(c.floorHeight);
       setScalePts([[sample.origin_px[0], h - 40], [sample.origin_px[0] + 5 * sample.scale_px_per_m, h - 40]]); setScaleMetres("5");
       setTraceState(fromProposal(sample.proposal, c)); setPast([]); setFuture([]);
-      setCtx((x) => ({ ...x, name: sample.name, mode: sample.mode }));
+      setCtx((x) => ({
+        ...x, name: sample.name, mode: sample.context.mode, buildingType: sample.context.building_type, scenario: sample.context.scenario,
+        priority: sample.context.priority as Context["priority"], budget: sample.context.budget_bdt,
+        values: { ...x.values, internal_gains_w_m2: sample.building_types[sample.context.building_type] },
+      }));
       setUploadError(null);
       setTool("select");
       setStep("trace");
@@ -147,6 +259,12 @@ function Analyze({ sample }: { sample: SamplePlan }) {
       setBusy(false);
     }
   };
+
+  // one-click entry from the landing page and the command palette: /analyze?sample=1
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("sample") === "1") loadSample();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once on mount
+  }, []);
 
   const onFile = async (file: File | undefined) => {
     if (!file) return;
@@ -158,6 +276,12 @@ function Analyze({ sample }: { sample: SamplePlan }) {
       const url = URL.createObjectURL(file);
       const { w, h } = await loadImage(url);
       setImage({ url, w, h, kind: "upload", name: file.name, sha256: await sha256Hex(file) });
+      if (keepTraceOnUpload.current) {
+        keepTraceOnUpload.current = false;
+        setUploadError(null);
+        setStep("trace");
+        return;
+      }
       setPxPerM(null); setScalePts([]); setScaleMetres(""); setOriginPx([0, 0]); setNorth(0);
       setTraceState(EMPTY_TRACE); setPast([]); setFuture([]); setTool("outline");
       setStep("scale");
@@ -165,6 +289,33 @@ function Analyze({ sample }: { sample: SamplePlan }) {
       setUploadError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+    }
+  };
+
+  const createFromDims = (d: Dims) => {
+    const plan = rectanglePlan(d.width, d.depth, d.floorHeight, d.wwr);
+    const c: Calibration = { pxPerM: DIM_PX, originPx: [60, 60], northDeg: d.north, floors: d.floors, floorHeight: d.floorHeight };
+    const w = Math.round(d.width * DIM_PX + 120), h = Math.round(d.depth * DIM_PX + 120);
+    setImage({ url: gridPaper(w, h, DIM_PX), w, h, kind: "dimensions", name: `Grid plan ${d.width} × ${d.depth} m` });
+    setPxPerM(DIM_PX); setOriginPx([60, 60]); setNorth(d.north); setFloors(d.floors); setFloorHeight(d.floorHeight);
+    setTraceState(fromProposal({ schema_version: "geometry-proposal/1", units: "m", north_deg: d.north, floors: d.floors,
+      floor_height_m: d.floorHeight, outline: plan.outline, rooms: [], windows: plan.windows, doors: [] }, c));
+    setPast([]); setFuture([]); setTool("select"); setUploadError(null);
+    setStep("confirm");
+  };
+
+  const suggest = async () => {
+    if (!image) return;
+    setSuggestNote(null);
+    try {
+      const { data, scale } = await imagePixels(image.url);
+      const s = suggestOutline(data);
+      if (!s) return setSuggestNote("No clear outer walls found. Trace the outline by hand.");
+      setTrace({ ...trace, outline: s.outline.map(([x, y]) => [x / scale, y / scale] as Px), closed: true, windows: [], doors: [] });
+      setTool("select");
+      setSuggestNote(`Suggested a rectangular outline (confidence ${Math.round(s.confidence * 100)}%). Check the corners and drag them to fit; add windows next.`);
+    } catch (e) {
+      setSuggestNote(e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -184,7 +335,9 @@ function Analyze({ sample }: { sample: SamplePlan }) {
   };
 
   const reducedMotion = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const exactSample = proposal !== null && sameJson(proposal, sample.proposal) && ctx.mode === sample.mode && ENGINE_FIELDS.every((k) => ctx.values[k] === defaults[k]);
+  const sc = sample.context;
+  const exactSample = proposal !== null && sameJson(proposal, sample.proposal) && ctx.mode === sc.mode && ctx.buildingType === sc.building_type
+    && ctx.scenario === sc.scenario && ctx.priority === sc.priority && ctx.budget === sc.budget_bdt && ENGINE_FIELDS.every((k) => ctx.values[k] === defaults[k]);
   const run = async () => {
     if (!proposal || !isConfirmed || !confirmed) return;
     setRunError(null);
@@ -192,15 +345,28 @@ function Analyze({ sample }: { sample: SamplePlan }) {
     if (DEMO_MODE) {
       for (let i = 0; i < STAGES.length; i++) { setStage(i); await new Promise((r) => setTimeout(r, reducedMotion ? 0 : 450)); }
       setStage(STAGES.length);
+      discardDraft();
       router.push(`/runs/${sample.run_id}?replay=${exactSample ? "exact" : "substitute"}${budget && `&${budget}`}`);
       return;
     }
     setStage(0);
     try {
-      const values = Object.fromEntries(Object.entries(ctx.values).filter(([k]) => ctx.mode === "conditioned" || !k.startsWith("cooling")));
-      const report = await api.createRun({ name: ctx.name || "Untitled building", mode: ctx.mode, geometry: proposal, geometry_confirmed_sha256: confirmed.c.geometry_sha256, ...values });
+      // send only what the user changed, so the run's input-quality indicator reflects real information
+      const values = Object.fromEntries(Object.entries(ctx.values).filter(([k, v]) => v !== defaults[k] && (ctx.mode === "conditioned" || !k.startsWith("cooling"))));
+      let job = await api.startJob({
+        name: ctx.name || "Untitled building", mode: ctx.mode, building_type: ctx.buildingType, scenario: ctx.scenario, priority: ctx.priority,
+        ...(ctx.budget ? { budget_bdt: ctx.budget } : {}), geometry: proposal, geometry_confirmed_sha256: confirmed.c.geometry_sha256, ...values,
+      });
+      while (job.status === "queued" || job.status === "running") {
+        await new Promise((r) => setTimeout(r, 600));
+        job = await api.job(job.job_id);
+        setStage(Math.max(0, ENGINE_STAGES.indexOf(job.stage ?? "climate")));
+        setProgress(job.progress);
+      }
+      if (job.status === "failed" || !job.run_id) throw new Error(job.error ?? "The analysis failed.");
       setStage(STAGES.length);
-      router.push(`/runs/${report.run_id}${budget && `?${budget}`}`);
+      discardDraft();
+      router.push(`/runs/${job.run_id}`);
     } catch (e) {
       setStage(-1);
       setRunError(e instanceof Error ? e.message : String(e));
@@ -260,12 +426,21 @@ function Analyze({ sample }: { sample: SamplePlan }) {
   return (
     <div className="flex flex-col gap-5">
       <PageHeader eyebrow="Analyze" title="From a plan to findings" actions={geometryBadge}>
-        Upload a floor plan, set its scale, trace the outline and openings, confirm the geometry, then run. This is assisted tracing: nothing is detected automatically.
+        Upload a floor plan or enter dimensions, trace or adjust the outline and openings, confirm the geometry, then run. Outline suggestions from images are assisted reading: you check and confirm them.
       </PageHeader>
       {DEMO_MODE && (
         <p className="border-l-4 border-steel bg-paper-2 p-3 text-sm">
           <strong>Demo mode: precomputed.</strong> Tracing and confirmation work here, but no new simulation runs without the backend. The last step replays a stored run and says whether it matches your inputs.
         </p>
+      )}
+      {draft && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 border border-accent bg-accent-soft p-3 text-sm">
+          <span><strong>Unfinished analysis found</strong> (saved {new Date(draft.savedAt).toLocaleString()}).</span>
+          <span className="flex gap-2">
+            <Button size="sm" variant="primary" onClick={resumeDraft}>Resume</Button>
+            <Button size="sm" onClick={discardDraft}>Start over</Button>
+          </span>
+        </div>
       )}
       <div className="flex flex-col gap-5">
         <nav aria-label="Analysis steps"><Stepper horizontal steps={STEPS.map((s) => ({ id: s.id, label: s.label, state: stepState(s.id) }))} onSelect={(id) => reachable(id as StepId) && setStep(id as StepId)} /></nav>
@@ -284,6 +459,10 @@ function Analyze({ sample }: { sample: SamplePlan }) {
                 <Button variant="accent" onClick={loadSample} disabled={busy}>Use the sample building</Button>
                 <span className="text-sm text-ink-2">A five-storey apartment floor drawn procedurally, already scaled and traced.</span>
               </div>
+              <details className="border border-concrete-200 p-4">
+                <summary className="cursor-pointer font-display font-semibold">No drawing? Enter dimensions instead</summary>
+                <div className="mt-3"><DimensionsForm onCreate={createFromDims} /></div>
+              </details>
               {busy && <Skeleton className="h-12" label="Checking file" />}
               {uploadError && <ErrorState message={uploadError} offline={false} />}
               <p className="text-xs text-ink-2">
@@ -338,6 +517,7 @@ function Analyze({ sample }: { sample: SamplePlan }) {
                       <Button size="sm" variant="ghost" onClick={redo} disabled={!future.length}>Redo</Button>
                       <Button size="sm" variant="ghost" onClick={removeSelection} disabled={!selection}>Delete</Button>
                       <Button size="sm" variant="ghost" onClick={() => setTrace({ ...trace, outline: [], closed: false, windows: [], doors: [] })} disabled={!trace.outline.length}>Clear outline</Button>
+                      {image.kind !== "dimensions" && <Button size="sm" variant="secondary" onClick={suggest}>Suggest outline from image</Button>}
                       <label className="flex items-center gap-1 text-xs"><input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} /> Snap</label>
                     </div>
                     <p className="mt-2 text-xs text-ink-2">
@@ -347,6 +527,7 @@ function Analyze({ sample }: { sample: SamplePlan }) {
                         : tool === "door" ? "Click on an outline wall to add a door (informational)."
                         : "Drag corners to edit. Click a window, door or room to select it. Delete removes it. Ctrl+Z undoes."}
                     </p>
+                    {suggestNote && <p role="status" className="mt-2 border-l-2 border-steel pl-2 text-xs">{suggestNote}</p>}
                     <div className="mt-3 grid grid-cols-2 gap-3">
                       <label className="flex flex-col gap-1 text-sm">Floors
                         <input type="number" min={1} max={10} value={floors} onChange={(e) => setFloors(Math.max(1, Math.min(10, Math.round(Number(e.target.value)) || 1)))} className="border border-concrete-400 bg-paper px-2 py-1 font-mono" />
@@ -412,7 +593,7 @@ function Analyze({ sample }: { sample: SamplePlan }) {
             </div>
           )}
 
-          {step === "context" && <ContextForm ctx={ctx} defaults={defaults} onChange={setCtx} />}
+          {step === "context" && <ContextForm ctx={ctx} defaults={defaults} buildingTypes={sample.building_types} onChange={setCtx} />}
 
           {step === "review" && proposal && (
             <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
@@ -422,6 +603,7 @@ function Analyze({ sample }: { sample: SamplePlan }) {
                   <li>Geometry: traced outline simulated as an equivalent rectangle; windows repeat on all {proposal.floors} floors.</li>
                   <li>Climate: synthetic hot season, scenario_not_forecast.</li>
                   <li>Mode: {ctx.mode === "conditioned" ? "air-conditioned, sensible cooling only" : "free-running, no cooling energy reported"}.</li>
+                  <li>Building type {ctx.buildingType}; scenario {ctx.scenario.replace(/_/g, " ")}; priority {ctx.priority}; {ctx.budget ? `budget ${num(ctx.budget)} BDT (likely cost)` : "no budget limit"}.</li>
                   <li>{ENGINE_FIELDS.filter((k) => ctx.values[k] === defaults[k]).length} construction and use inputs left at engine defaults (not measured).</li>
                   <li>Every package of catalog interventions is simulated; costs are placeholder ranges.</li>
                 </ul>
@@ -452,7 +634,11 @@ function Analyze({ sample }: { sample: SamplePlan }) {
                     );
                   })}
                 </ol>
-                {!DEMO_MODE && stage >= 0 && stage < STAGES.length && <p className="mt-2 text-xs text-ink-2">The backend runs all stages in one request; they complete together.</p>}
+                {!DEMO_MODE && stage >= 0 && stage < STAGES.length && (
+                  <div className="mt-3 h-1.5 bg-paper-2" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)} aria-label="Analysis progress">
+                    <div className="h-full bg-accent transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
+                  </div>
+                )}
                 {DEMO_MODE && <div className="mt-2"><IllustrativeBadge note="Stage timing in replay is not real compute time" /></div>}
               </Card>
             </div>

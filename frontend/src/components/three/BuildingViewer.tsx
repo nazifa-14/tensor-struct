@@ -63,7 +63,7 @@ export function BuildingViewer({ models, sun = null, xray: xrayProp, assemble, c
   const [assembly, setAssembly] = useState(assemble ? 1 : 0);
   const api = useRef<{ screenshot: () => string } | null>(null);
 
-  useEffect(() => setGl(webglAvailable()), []);
+  useEffect(() => { setGl(webglAvailable()); }, []);
   useEffect(() => {
     if (!assemble || reducedMotion) return setAssembly(0);
     let raf = 0;

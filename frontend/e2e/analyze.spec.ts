@@ -51,6 +51,11 @@ test("uploaded plan: scale, trace outline and window, confirm, replay", async ({
   await expect(page.getByText("20.00 px per metre")).toBeVisible();
   await page.getByRole("button", { name: "Next" }).click();
 
+  await page.getByRole("button", { name: "Suggest outline from image" }).click();
+  await expect(page.getByText(/Suggested a rectangular outline \(confidence \d+%\)/)).toBeVisible();
+  await expect(page.getByText("15.00 m").first()).toBeVisible();
+  await page.getByRole("button", { name: "Clear outline" }).click();
+  await page.getByRole("button", { name: "Outline", exact: true }).click();
   for (const p of [[40, 40], [340, 40], [340, 240], [40, 240], [40, 40]] as [number, number][]) await clickPlan(page, p, size);
   await expect(page.getByText("15.00 m").first()).toBeVisible();
   await page.getByRole("button", { name: "Window", exact: true }).click();
@@ -63,4 +68,30 @@ test("uploaded plan: scale, trace outline and window, confirm, replay", async ({
   await finishAndReplay(page);
   expect(page.url()).toContain("replay=substitute");
   await expect(page.getByText("Your traced building was not simulated")).toBeVisible();
+});
+
+
+test("no drawing: dimensions create an editable plan that confirms and replays", async ({ page }) => {
+  await page.goto("/analyze");
+  await page.getByText("No drawing? Enter dimensions instead").click();
+  await page.getByLabel("Width, east–west (m)").fill("12");
+  await page.getByLabel("Floors").first().fill("4");
+  await page.getByRole("button", { name: "Create plan" }).click();
+  await expect(page.getByText("Geometry unconfirmed").first()).toBeVisible();
+  await expect(page.locator("canvas").first()).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Confirm geometry", exact: true }).click();
+  await expect(page.getByText("Geometry confirmed").first()).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByLabel("Building type").selectOption("office");
+  await page.getByLabel(/Heatwave stress test/).check();
+  await expect(page.getByText("heatwave", { exact: false }).first()).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("button", { name: "Replay precomputed run" }).click();
+  await page.waitForURL(/replay=substitute/, { timeout: 20_000 });
+});
+
+test("one-click sample from a link", async ({ page }) => {
+  await page.goto("/analyze?sample=1");
+  await expect(page.getByRole("application")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Trace the building")).toBeVisible();
 });

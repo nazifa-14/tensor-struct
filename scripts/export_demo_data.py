@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from backend.engine import gates, geometry, run  # noqa: E402
+from backend.engine import assistant, gates, geometry, run, weather  # noqa: E402
 
 OUT = ROOT / "frontend" / "public" / "demo-data"
 
@@ -44,13 +44,14 @@ SAMPLE_PLAN = {
 SAMPLE_PX_PER_M, SAMPLE_ORIGIN_PX = 40, (80, 80)
 
 DEMO_INPUTS = [
-    {"name": "Two-storey concrete house, free-running", "mode": "free_running"},
-    {"name": "Two-storey concrete house, air-conditioned", "mode": "conditioned"},
-    {"name": "Four-storey walk-up block, free-running", "mode": "free_running", "width_m": 12.0, "depth_m": 18.0,
-     "floors": 4, "wwr_n": 0.25, "wwr_s": 0.25, "wwr_e": 0.1, "wwr_w": 0.1, "roof_u": 3.0,
-     "internal_gains_w_m2": 7.0},
+    {"name": "Two-storey concrete house, free-running", "mode": "free_running", "building_type": "house"},
+    {"name": "Two-storey concrete house, air-conditioned", "mode": "conditioned", "building_type": "house", "budget_bdt": 200000},
+    {"name": "Four-storey walk-up block, free-running", "mode": "free_running", "building_type": "apartment", "width_m": 12.0,
+     "depth_m": 18.0, "floors": 4, "wwr_n": 0.25, "wwr_s": 0.25, "wwr_e": 0.1, "wwr_w": 0.1, "roof_u": 3.0, "priority": "comfort"},
 ]
 SAMPLE_NAME = "Sample apartment, traced plan, free-running"
+SAMPLE_CONTEXT = {"mode": "free_running", "building_type": "apartment", "scenario": "typical_hot_season",
+                  "priority": "balanced", "budget_bdt": 150000}
 
 
 def write(path, doc):
@@ -103,17 +104,19 @@ def plan_svg(plan):
 
 
 def main():
-    for sub in ("runs", "viz"):
+    for sub in ("runs", "viz", "assistant"):
         for old in (OUT / sub).glob("*.json"):
             old.unlink()
     confirmed = geometry.analyse(SAMPLE_PLAN)
-    sample_input = {"name": SAMPLE_NAME, "mode": "free_running", "geometry": SAMPLE_PLAN,
+    sample_input = {"name": SAMPLE_NAME, **SAMPLE_CONTEXT, "geometry": SAMPLE_PLAN,
                     "geometry_confirmed_sha256": confirmed["geometry_sha256"]}
+    heatwave = {**sample_input, "name": "Sample apartment, heatwave stress test", "scenario": "heatwave_stress_test"}
     rows, sample_run = [], None
-    for inp in [sample_input, *DEMO_INPUTS]:
+    for inp in [sample_input, heatwave, *DEMO_INPUTS]:
         report, viz = run.analyze(inp)
         write(OUT / "runs" / f"{report['run_id']}.json", report)
         write(OUT / "viz" / f"{report['run_id']}.json", viz)
+        write(OUT / "assistant" / f"{report['run_id']}.json", assistant.suggested_answers(report))
         rows.append(run.summarize(report))
         sample_run = sample_run or report["run_id"]
         print(f"{report['run_id']}  {report['name']}")
@@ -122,9 +125,19 @@ def main():
     (OUT / "sample-plan.svg").write_text(plan_svg(SAMPLE_PLAN), encoding="utf-8")
     write(OUT / "sample-plan.json", {
         "proposal": SAMPLE_PLAN, "geometry_sha256": confirmed["geometry_sha256"], "run_id": sample_run,
-        "name": SAMPLE_NAME, "mode": "free_running", "image": "/demo-data/sample-plan.svg",
+        "name": SAMPLE_NAME, "context": SAMPLE_CONTEXT, "building_types": run.BUILDING_TYPES, "image": "/demo-data/sample-plan.svg",
         "scale_px_per_m": SAMPLE_PX_PER_M, "origin_px": list(SAMPLE_ORIGIN_PX), "input_defaults": {
             k: v[0] for k, v in run.SPEC.items() if k not in run.GEOMETRY_FIELDS}})
+    for scenario in weather.SCENARIOS:
+        w = weather.generate(scenario=scenario)
+        t, rh = w["t_out"], w["rh"]
+        days = range(len(t) // 24)
+        write(OUT / "climate" / f"{scenario}.json", {
+            "summary": weather.summary(w), "provenance": w["provenance"],
+            "daily": {"t_max": [round(max(t[d * 24:(d + 1) * 24]), 1) for d in days],
+                      "t_min": [round(min(t[d * 24:(d + 1) * 24]), 1) for d in days],
+                      "rh_max": [round(max(rh[d * 24:(d + 1) * 24])) for d in days],
+                      "rh_min": [round(min(rh[d * 24:(d + 1) * 24])) for d in days]}})
     snap = gates.evaluate(source="demo_export")
     write(OUT / "gates.json", snap)
     print("gates:", ", ".join(f"{g['id']}={g['status']}" for g in snap["gates"]), "| commit", snap["snapshot"]["commit"])

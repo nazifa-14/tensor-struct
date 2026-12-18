@@ -18,7 +18,7 @@ export function Table<T>({ columns, rows, rowKey, caption, highlight, minWidth =
   minWidth?: number;
 }) {
   return (
-    <div className="overflow-x-auto border border-concrete-200">
+    <div className="overflow-x-auto border border-concrete-200" tabIndex={0} role="region" aria-label={caption ?? "Table"}>
       <table className="w-full text-left text-sm" style={{ minWidth }}>
         {caption && <caption className="sr-only">{caption}</caption>}
         <thead className="bg-paper-2 font-mono text-[11px] uppercase tracking-wide text-ink-2">

@@ -4,10 +4,14 @@ import { Table } from "@/components/ui/Table";
 import { api, useData } from "@/lib/api";
 import { modeLabel, num } from "@/lib/format";
 
-const UNIT: Record<string, string> = { roof_area_m2: "m² of roof", window_area_m2: "m² of window", floor_area_m2: "m² of floor" };
+const UNIT: Record<string, string> = {
+  roof_area_m2: "m² of roof", window_area_m2: "m² of window", floor_area_m2: "m² of floor", wall_area_m2: "m² of wall",
+  ew_facade_length_m: "m of east and west facade",
+};
 const EFFECT: Record<string, string> = {
   roof_absorptance: "roof solar absorptance", roof_u: "roof U-value (W/m²K)", window_shading_factor: "window shading factor",
   window_shgc: "glazing SHGC", window_u: "window U-value (W/m²K)", night_vent_ach: "night ventilation (ACH)",
+  wall_u: "wall U-value (W/m²K)", ew_shade_factor: "east and west sun", ach_open: "air changes with windows open",
 };
 
 export default function CatalogPage() {
@@ -24,12 +28,13 @@ export default function CatalogPage() {
             <p className="flex flex-wrap items-center gap-2 font-semibold"><Badge tone="warn">{c.provenance.status}</Badge> Costs and effects are placeholders</p>
             <p className="mt-1 text-ink-2">{c.provenance.source} Physical effects: {c.provenance.physical_effects} Replace with: {c.provenance.replace_with}.</p>
           </div>
-          <Table minWidth={820} rows={c.items} rowKey={(i) => i.id} caption="Intervention catalog" columns={[
+          <Table minWidth={1100} rows={c.items} rowKey={(i) => i.id} caption="Intervention catalog" columns={[
             { key: "label", header: "Intervention", cell: (i) => <><span className="font-medium">{i.label}</span><span className="block font-mono text-[11px] text-concrete-600">{i.id}</span></> },
             { key: "effect", header: "Modelled effect", cell: (i) => Object.entries(i.effect).map(([k, v]) => <span key={k} className="block">{EFFECT[k] ?? k} → {v}</span>) },
             { key: "cost", header: "BDT per unit · min / likely / max", mono: true, cell: (i) => `${num(i.cost_bdt_per_unit[0])} / ${num((i.cost_bdt_per_unit[0] + i.cost_bdt_per_unit[1]) / 2)} / ${num(i.cost_bdt_per_unit[1])}` },
             { key: "unit", header: "Unit", cell: (i) => UNIT[i.quantity] ?? i.quantity },
-            { key: "modes", header: "Applies to", cell: (i) => i.modes.map(modeLabel).join(", ") },
+            { key: "modes", header: "Applies to", cell: (i) => <><span className="block">{i.modes.map(modeLabel).join(", ")}</span><span className="block text-xs text-ink-2">{i.applicability}</span>{i.excludes.length > 0 && <span className="block text-xs text-partial">Not combined with {i.excludes.join(", ")}</span>}</> },
+            { key: "care", header: "Maintenance and limits", cell: (i) => <><span className="block text-xs">{i.maintenance}</span><span className="block text-xs text-ink-2">{i.limitations}</span></> },
             { key: "src", header: "Source · date · region", cell: () => <span className="text-xs">{c.provenance.status} · {c.provenance.date} · {c.provenance.region}</span> },
           ]} />
           <Card eyebrow="Basis" title="How to read the costs">

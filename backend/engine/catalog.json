@@ -1,86 +1,114 @@
 {
-  "version": "catalog-0.2.0-placeholder",
+  "version": "catalog-0.3.0-placeholder",
   "price_basis": "BDT per unit installed (unit given per item)",
   "items": [
     {
       "id": "cool_roof",
       "label": "Reflective roof coating",
-      "effect": {
-        "roof_absorptance": 0.3
-      },
+      "effect": {"roof_absorptance": 0.3},
       "quantity": "roof_area_m2",
-      "cost_bdt_per_unit": [
-        120,
-        300
-      ],
-      "modes": [
-        "free_running",
-        "conditioned"
-      ]
+      "cost_bdt_per_unit": [120, 300],
+      "modes": ["free_running", "conditioned"],
+      "excludes": [],
+      "applicability": "Flat or low-slope roof exposed to the sun.",
+      "maintenance": "Recoat periodically; reflectance drops as dust and algae build up.",
+      "limitations": "Mostly helps the top floor; lower floors gain less."
     },
     {
       "id": "roof_insulation",
       "label": "Roof insulation (50 mm board + screed)",
-      "effect": {
-        "roof_u": 0.6
-      },
+      "effect": {"roof_u": 0.6},
       "quantity": "roof_area_m2",
-      "cost_bdt_per_unit": [
-        900,
-        1800
-      ],
-      "modes": [
-        "free_running",
-        "conditioned"
-      ]
+      "cost_bdt_per_unit": [900, 1800],
+      "modes": ["free_running", "conditioned"],
+      "excludes": [],
+      "applicability": "Accessible flat roof that can take a protective screed.",
+      "maintenance": "Keep the waterproofing intact; wet insulation stops working.",
+      "limitations": "Adds roof load; check the structure first."
+    },
+    {
+      "id": "wall_insulation",
+      "label": "External wall insulation and render",
+      "effect": {"wall_u": 0.8},
+      "quantity": "wall_area_m2",
+      "cost_bdt_per_unit": [1200, 2500],
+      "modes": ["free_running", "conditioned"],
+      "excludes": [],
+      "applicability": "External walls with access for scaffolding.",
+      "maintenance": "Repair cracks in the render to keep moisture out.",
+      "limitations": "Can slow night-time cooling if ventilation is poor."
     },
     {
       "id": "external_shading",
       "label": "External shading fins and overhangs",
-      "effect": {
-        "window_shading_factor": 0.55
-      },
+      "effect": {"window_shading_factor": 0.55},
       "quantity": "window_area_m2",
-      "cost_bdt_per_unit": [
-        1500,
-        3500
-      ],
-      "modes": [
-        "free_running",
-        "conditioned"
-      ]
+      "cost_bdt_per_unit": [1500, 3500],
+      "modes": ["free_running", "conditioned"],
+      "excludes": [],
+      "applicability": "Windows on sunlit facades where brackets can be fixed.",
+      "maintenance": "Inspect fixings before the monsoon.",
+      "limitations": "Fixed devices also cut some daylight."
+    },
+    {
+      "id": "window_film",
+      "label": "Solar-control window film",
+      "effect": {"window_shgc": 0.45},
+      "quantity": "window_area_m2",
+      "cost_bdt_per_unit": [600, 1500],
+      "modes": ["free_running", "conditioned"],
+      "excludes": ["low_e_glazing"],
+      "applicability": "Existing clear single glazing in good condition.",
+      "maintenance": "Replace when it peels or bubbles.",
+      "limitations": "Darker view; not combined with new low-e glazing."
     },
     {
       "id": "low_e_glazing",
       "label": "Solar-control low-e glazing",
-      "effect": {
-        "window_shgc": 0.35,
-        "window_u": 3.0
-      },
+      "effect": {"window_shgc": 0.35, "window_u": 3.0},
       "quantity": "window_area_m2",
-      "cost_bdt_per_unit": [
-        3500,
-        7000
-      ],
-      "modes": [
-        "free_running",
-        "conditioned"
-      ]
+      "cost_bdt_per_unit": [3500, 7000],
+      "modes": ["free_running", "conditioned"],
+      "excludes": ["window_film"],
+      "applicability": "Window replacement or reglazing is possible.",
+      "maintenance": "Standard glazing care.",
+      "limitations": "Highest cost per square metre of the glazing options."
+    },
+    {
+      "id": "vegetation_shading",
+      "label": "Shade trees and planting on east and west sides",
+      "effect": {"ew_shade_factor": 0.7},
+      "quantity": "ew_facade_length_m",
+      "cost_bdt_per_unit": [800, 2000],
+      "modes": ["free_running", "conditioned"],
+      "excludes": [],
+      "applicability": "Ground space beside the east and west facades.",
+      "maintenance": "Watering until established.",
+      "limitations": "Full shade only once trees mature; modelled as a uniform cut in east and west sun on every floor, which overstates the effect on upper floors."
     },
     {
       "id": "night_ventilation",
       "label": "Secured night-ventilation openings",
-      "effect": {
-        "night_vent_ach": 6.0
-      },
+      "effect": {"night_vent_ach": 6.0},
       "quantity": "floor_area_m2",
-      "cost_bdt_per_unit": [
-        80,
-        200
-      ],
-      "modes": [
-        "free_running"
-      ]
+      "cost_bdt_per_unit": [80, 200],
+      "modes": ["free_running"],
+      "excludes": [],
+      "applicability": "Free-running buildings with openings that can be left open safely at night.",
+      "maintenance": "Clean insect screens; check locks and grilles.",
+      "limitations": "Removes heat, not moisture; depends on outdoor humidity, air quality, noise and security."
+    },
+    {
+      "id": "cross_ventilation",
+      "label": "Cross-ventilation openings on opposite facades",
+      "effect": {"ach_open": 12.0},
+      "quantity": "floor_area_m2",
+      "cost_bdt_per_unit": [150, 400],
+      "modes": ["free_running"],
+      "excludes": [],
+      "applicability": "Rooms with openings on two facades and internal doors that can stay open.",
+      "maintenance": "Keep openings and screens clear.",
+      "limitations": "Only helps when outdoor air is cooler than indoor air; check air quality, noise and security."
     }
   ],
   "provenance": {

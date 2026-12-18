@@ -49,14 +49,18 @@ def test_free_running_report_has_no_cooling_energy():
     hours = SMALL["days"] * 24
     s = viz["series"]
     assert s["hours"] == hours == len(s["t_out"]) == len(viz["sun"]["alt_deg"])
-    assert set(s["zone_t"]) == set(s["ach"]) == set(viz["packages"]) == {p["id"] for p in report["packages"]}
+    detail = {p["id"] for p in report["packages"] if p["pareto"] or len(p["interventions"]) <= 1}
+    assert set(s["zone_t"]) == set(s["ach"]) == detail
+    assert set(viz["packages"]) == {p["id"] for p in report["packages"]}
+    assert all((p["heat_balance"] is None) == (p["id"] not in detail) for p in report["packages"])
+    assert len(s["rh"]) == len(s["wind_speed"]) == hours
     assert all(len(v) == hours for v in s["zone_t"].values())
     assert len(viz["daily"]["t_out_max"]) == SMALL["days"]
 
 
 def test_viz_contract_shape():
     _, viz = run.analyze(SMALL)
-    assert viz["schema_version"] == "viz/2" and viz["scenario_not_forecast"] is True
+    assert viz["schema_version"] == "viz/3" and viz["scenario_not_forecast"] is True
     g = viz["geometry"]
     assert g["kind"] == "rectangle" and g["windows"] is None and len(g["footprint"]) == 4
     assert [f["facade"] for f in g["facades"]] == ["N", "E", "S", "W"]
@@ -76,6 +80,8 @@ def test_heat_balance_and_costs():
         c = p["cost_bdt"]
         assert c["low"] <= c["likely"] <= c["high"]
         hb = p["heat_balance"]
+        if hb is None:
+            continue
         assert set(hb["kwh"]) == {"roof", "walls", "windows", "ventilation", "internal"}
         assert sum(b["kwh"] for b in hb["by_surface"]) == pytest.approx(sum(hb["kwh"].values()), abs=0.5)
     rows = report["sensitivity"]["rows"]
@@ -103,7 +109,7 @@ def test_conditioned_report():
 
 def test_packages_never_worse_than_baseline_inputs():
     report, _ = run.analyze(SMALL)
-    base = next(p for p in report["packages"] if p["id"] == "P00")
+    base = next(p for p in report["packages"] if p["id"] == report["baseline_id"])
     full = max(report["packages"], key=lambda p: len(p["interventions"]))
     assert full["objective"] < base["objective"]
 
@@ -122,7 +128,7 @@ def test_gates_g2_g3_pass_and_g1_g4_pending():
     assert result["G1"]["status"] == "pending"
     assert result["G2"]["status"] == "passed"
     assert result["G3"]["status"] == "passed"
-    assert result["G4"]["status"] == "pending"
+    assert result["G4"]["status"] == "passed"
     assert "conditional on G1" in result["G2"]["qualifier"]
 
 
@@ -136,3 +142,41 @@ def test_g1_only_counts_genuine_energyplus(tmp_path, monkeypatch):
     (tmp_path / "c900.json").write_text(json.dumps(
         {"is_independent_energyplus": True, "case": "900", "cvrmse_pct": 45, "nmbe_pct": 3}))
     assert gates.g1()["status"] == "partial"
+
+
+def test_exclusions_skip_incompatible_packages():
+    report, _ = run.analyze(SMALL)
+    assert not any({"window_film", "low_e_glazing"} <= set(p["interventions"]) for p in report["packages"])
+    assert len(report["packages"]) == 2 ** 9 - 2 ** 7  # 9 free-running items, minus combos holding both glazing options
+
+
+@pytest.mark.parametrize("priority", ["balanced", "comfort", "cost"])
+def test_recommendation_respects_budget_and_priority(priority):
+    report, _ = run.analyze({**SMALL, "budget_bdt": 60000, "priority": priority})
+    rec = report["recommendation"]
+    pkg = next(p for p in report["packages"] if p["id"] == rec["package_id"])
+    assert pkg["pareto"] and pkg["cost_bdt"]["likely"] <= 60000 and pkg["within_budget"]
+    assert rec["rationale"] and all("text" in r for r in rec["rationale"])
+    feasible = [p for p in report["packages"] if p["pareto"] and p["within_budget"] and p["objective"] < report["packages"][0]["objective"]]
+    if priority == "comfort":
+        assert pkg["objective"] == min(p["objective"] for p in feasible)
+
+
+def test_building_type_scenario_quality_and_caveats():
+    office, _ = run.analyze({**SMALL, "building_type": "office"})
+    assert office["input"]["internal_gains_w_m2"] == 12.0
+    hot, _ = run.analyze({**SMALL, "days": 30, "scenario": "heatwave_stress_test"})
+    calm, _ = run.analyze({**SMALL, "days": 30})
+    assert hot["climate"]["t_out_max_c"] > calm["climate"]["t_out_max_c"]
+    assert "HEATWAVE_STRESS_TEST_SCENARIO" in hot["flags"]
+    assert calm["input_quality"]["level"] == "low" and "LOW_INPUT_QUALITY_MOSTLY_DEFAULTS" in calm["flags"]
+    rich, _ = run.analyze({**SMALL, "wall_u": 1.8, "roof_u": 2.2, "window_u": 5.5, "window_shgc": 0.6, "roof_absorptance": 0.7,
+                           "wall_absorptance": 0.6, "thermal_mass_kj_m2k": 170})
+    assert rich["input_quality"]["level"] == "high"
+    assert {c["rule"] for c in calm["caveats"]} >= {"air_quality_security", "time_to_mature"}
+
+
+def test_progress_callback_reports_stages():
+    seen = []
+    run.analyze(SMALL, progress=lambda stage, frac: seen.append(stage))
+    assert seen[0] == "climate" and seen[-1] == "done" and {"thermal", "optimization", "uncertainty"} <= set(seen)

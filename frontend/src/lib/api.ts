@@ -2,7 +2,7 @@
 // live mode calls the FastAPI backend. Every response is validated with Zod before use.
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { analyse, type Proposal } from "./geometry";
+import { analyse, type Proposal } from "./geometry.ts";
 
 export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO_MODE !== "false";
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
@@ -27,6 +27,9 @@ export const RunRow = z.object({
   n_packages: num,
   n_pareto: num,
   geometry_kind: z.enum(["traced", "rectangle"]),
+  building_type: z.string(),
+  recommended_id: z.string().nullable(),
+  input_quality: z.enum(["high", "medium", "low"]),
   input_sha256: z.string(),
   output_sha256: z.string(),
   created_at: z.string(),
@@ -46,7 +49,8 @@ export const Package = z.object({
   objective: num,
   pareto: z.boolean(),
   uncertainty: Percentiles.nullable(),
-  heat_balance: HeatBalance,
+  heat_balance: HeatBalance.nullable(),
+  within_budget: z.boolean().nullable(),
 });
 
 const CatalogItem = z.object({
@@ -56,6 +60,17 @@ const CatalogItem = z.object({
   quantity: z.string(),
   cost_bdt_per_unit: z.tuple([num, num]),
   modes: z.array(z.string()),
+  excludes: z.array(z.string()),
+  applicability: z.string(),
+  maintenance: z.string(),
+  limitations: z.string(),
+});
+
+export const Climate = z.object({
+  days: num, scenario: z.string(), t_out_max_c: num, mean_daily_max_c: num, mean_daily_min_c: num,
+  rh_day_mean_pct: num, rh_night_mean_pct: num, night_hours_rh_above_85_pct: num, wind_mean_m_s: num,
+  wind_prevailing_deg: num, wind_prevailing: z.string(), ghi_kwh_m2_day: num, heatwave_days: z.array(num),
+  missing_hours: num, measured: z.literal(false),
 });
 
 export const Catalog = z.object({
@@ -66,13 +81,26 @@ export const Catalog = z.object({
 });
 
 export const Report = z.object({
-  schema_version: z.literal("report/2"),
+  schema_version: z.literal("report/3"),
   run_id: z.string(),
   name: z.string(),
   mode: Mode,
+  building_type: z.string(),
+  input_quality: z.object({
+    level: z.enum(["high", "medium", "low"]), provided: z.array(z.string()), defaulted: z.array(z.string()),
+    geometry: z.string(), measure_first: z.array(z.string()), note: z.string(),
+  }),
+  climate: Climate,
+  recommendation: z.object({
+    package_id: z.string().nullable(), priority: z.string(), budget_bdt: num.nullable(), feasible_count: num,
+    rationale: z.array(z.object({ text: z.string(), field_path: z.string().nullable() })),
+  }),
+  caveats: z.array(z.object({ intervention: z.string(), rule: z.string(), text: z.string(), evidence: z.string().nullable() })),
+  detail_basis: z.string(),
+  compute_seconds: num.optional(),
   engine_versions: z.record(z.string()),
   catalog_version: z.string(),
-  input: z.record(z.union([z.string(), num])),
+  input: z.record(z.union([z.string(), num, z.null()])),
   geometry_summary: z.object({
     footprint_area_m2: num,
     equivalent_rectangle_m: Pt,
@@ -107,7 +135,7 @@ export const Report = z.object({
 const Opening = z.object({ edge: num, offset_m: num, width_m: num, height_m: num.optional(), sill_m: num.optional() });
 
 export const Viz = z.object({
-  schema_version: z.literal("viz/2"),
+  schema_version: z.literal("viz/3"),
   run_id: z.string(),
   input_sha256: z.string(),
   output_sha256: z.string(),
@@ -131,13 +159,16 @@ export const Viz = z.object({
   }),
   zones: z.array(z.object({ id: z.string(), label: z.string(), floors: z.array(num) })),
   series: z.object({
-    units: z.object({ temperature: z.literal("degC"), ach: z.literal("1/h") }),
+    units: z.record(z.string()),
     step_hours: num,
     start_doy: num,
     start_hour: num,
     hours: num,
     hour: z.array(num),
     t_out: z.array(num),
+    rh: z.array(num),
+    wind_speed: z.array(num),
+    wind_dir: z.array(num),
     comfort_upper: z.array(num).nullable(),
     zone_t: z.record(z.array(num)),
     ach: z.record(z.array(num)),
@@ -174,11 +205,27 @@ export const SamplePlan = z.object({
   geometry_sha256: z.string(),
   run_id: z.string(),
   name: z.string(),
-  mode: Mode,
+  context: z.object({ mode: Mode, building_type: z.string(), scenario: z.string(), priority: z.string(), budget_bdt: num.nullable() }),
+  building_types: z.record(num),
   image: z.string(),
   scale_px_per_m: num,
   origin_px: Pt,
   input_defaults: z.record(num),
+});
+
+export const Answer = z.object({
+  question: z.string(), intent: z.string().nullable(), text: z.string(),
+  claims: z.array(z.object({ value: num, field_path: z.string() })), engine: z.string(), validated: z.boolean(),
+  fallback_reason: z.string().optional(), run_id: z.string(),
+});
+const Suggested = z.object({ run_id: z.string(), intents: z.record(z.array(z.string())), answers: z.array(Answer) });
+export const ClimateFile = z.object({
+  summary: Climate,
+  daily: z.object({ t_max: z.array(num), t_min: z.array(num), rh_max: z.array(num), rh_min: z.array(num) }),
+});
+const Job = z.object({
+  job_id: z.string(), status: z.enum(["queued", "running", "done", "failed"]), stage: z.string().nullable(),
+  progress: num, run_id: z.string().nullable(), error: z.string().nullable(),
 });
 
 const Confirmed = z.object({ confirmed: z.literal(true), geometry_sha256: z.string(), engine_fields: z.record(num) });
@@ -192,6 +239,10 @@ export type Gates = z.infer<typeof Gates>;
 export type GateStatus = z.infer<typeof GateStatus>;
 export type Catalog = z.infer<typeof Catalog>;
 export type SamplePlan = z.infer<typeof SamplePlan>;
+export type Answer = z.infer<typeof Answer>;
+export type Climate = z.infer<typeof Climate>;
+export type ClimateFile = z.infer<typeof ClimateFile>;
+export type Job = z.infer<typeof Job>;
 export type Confirmation = { geometry_sha256: string | null; local: boolean };
 
 const url = (demo: string, live: string) => (DEMO_MODE ? demo : `${API_BASE}${live}`);
@@ -258,13 +309,36 @@ export const api = {
     return { geometry_sha256: c.geometry_sha256, local: false };
   },
 
-  createRun: async (input: Record<string, unknown>) => {
+  climate: (scenario: string) => get(url(`/demo-data/climate/${encodeURIComponent(scenario)}.json`, `/api/v1/climate?scenario=${encodeURIComponent(scenario)}`), ClimateFile),
+  suggested: async (id: string) => get(url(`/demo-data/assistant/${checkId(id)}.json`, `/api/v1/runs/${id}/assistant`), Suggested),
+
+  /** Live: the backend answers with tools (optionally Claude). Demo: matches the question to a precomputed grounded answer. */
+  ask: async (id: string, question: string): Promise<Answer> => {
+    if (DEMO_MODE) {
+      const s = await api.suggested(id);
+      const q = question.toLowerCase();
+      const scored = Object.entries(s.intents).map(([intent, words]) => [intent, words.filter((w) => q.includes(w)).length] as const);
+      const [intent, hits] = scored.reduce((a, b) => (b[1] > a[1] ? b : a), ["", 0] as readonly [string, number]);
+      const hit = hits > 0 ? s.answers.find((a) => a.intent === intent) : undefined;
+      return hit ? { ...hit, question } : {
+        question, intent: null, run_id: id, engine: "demo", validated: true, claims: [],
+        text: "In demo mode I answer from precomputed, tool-grounded answers about this run: why a package was recommended, where the heat comes from, the budget, uncertainty, climate, next steps and limitations. Try one of the suggested questions.",
+      };
+    }
+    const res = await fetch(`${API_BASE}/api/v1/runs/${checkId(id)}/assistant`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }),
+    });
+    return parse(res, Answer);
+  },
+
+  startJob: async (input: Record<string, unknown>) => {
     if (DEMO_MODE) throw new Error("Demo mode cannot run new analyses");
-    const res = await fetch(`${API_BASE}/api/v1/runs`, {
+    const res = await fetch(`${API_BASE}/api/v1/jobs`, {
       method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
     });
-    return parse(res, Report);
+    return parse(res, Job);
   },
+  job: (jobId: string) => fetch(`${API_BASE}/api/v1/jobs/${encodeURIComponent(jobId)}`).then((r) => parse(r, Job)),
 };
 
 export type Loaded<T> = { data?: T; error?: string };

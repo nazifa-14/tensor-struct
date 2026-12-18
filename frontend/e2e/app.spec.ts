@@ -79,3 +79,29 @@ test("axe: no critical or serious accessibility violations", async ({ page }) =>
   }
   expect(found, found.join("\n")).toEqual([]);
 });
+
+test("assistant answers suggested questions with grounded, cited values", async ({ page }) => {
+  await page.goto(`/runs/${RUN}`);
+  await page.getByRole("button", { name: "Where does the heat come from?" }).click();
+  await expect(page.getByText("% of heat in").first()).toBeVisible();
+  await expect(page.getByText("■ grounded").first()).toBeVisible();
+  await page.getByLabel("Ask about this run").fill("why was this recommended?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByText("is recommended under the").first()).toBeVisible();
+});
+
+test("navbar: Learn menu, command palette and new-analysis CTA", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/runs");
+  await page.getByRole("button", { name: "Learn" }).click();
+  await expect(page.getByRole("link", { name: /Methodology/ })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Control+k");
+  await page.getByPlaceholder("Go to a page, run, report or assistant…").fill("report two-storey");
+  await expect(page.getByRole("option", { name: /Report: Two-storey/ }).first()).toBeVisible();
+  await page.keyboard.press("Enter");
+  await page.waitForURL(/\/reports\/[0-9a-f]{12}/);
+  await expect(page.getByRole("heading", { name: "Action plan" })).toBeVisible();
+  await page.getByRole("link", { name: "New analysis" }).first().click();
+  await page.waitForURL(/\/analyze/);
+});

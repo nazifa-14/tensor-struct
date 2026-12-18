@@ -10,6 +10,8 @@ export const MATERIALS = {
   frame: "#2a2e33",
   glass: "#bcd0dc",
   glassLowE: "#7f9fae",
+  glassFilm: "#9db3bf",
+  render: "#efe5d3",
   fin: "#e2ddd3",
   vent: "#4a4f55",
   ground: "#f7f3eb",

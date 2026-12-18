@@ -1,8 +1,9 @@
 import type { Report, Viz } from "./api";
 import { hourLabel } from "./format";
 
-/** Cheapest Pareto package after the baseline, i.e. the first real step along the front. */
+/** The engine's recommendation, else the cheapest Pareto package after the baseline. */
 export function defaultPackage(report: Report) {
+  if (report.recommendation.package_id) return report.recommendation.package_id;
   const front = report.packages.filter((p) => p.pareto && p.id !== report.baseline_id)
     .sort((a, b) => a.cost_bdt.likely - b.cost_bdt.likely);
   return front[0]?.id ?? report.baseline_id;

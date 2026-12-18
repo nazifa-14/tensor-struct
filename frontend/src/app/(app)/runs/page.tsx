@@ -39,12 +39,15 @@ export default function RunsPage() {
       {runs.error ? <ErrorState message={runs.error} /> : !runs.data ? <Skeleton /> : runs.data.length === 0 ? (
         <EmptyState title="No stored runs yet" action={<ButtonLink href="/analyze" variant="primary">Start an analysis</ButtonLink>} />
       ) : rows.length === 0 ? <EmptyState title="No runs match these filters" /> : (
-        <Table minWidth={860} rows={rows} rowKey={(r) => r.run_id} caption="Stored runs" columns={[
+        <Table minWidth={1080} rows={rows} rowKey={(r) => r.run_id} caption="Stored runs" columns={[
           { key: "name", header: "Run", cell: (r) => <Link className="font-medium underline" href={`/runs/${r.run_id}`}>{r.name}</Link> },
           { key: "status", header: "Status", cell: () => <Badge tone="passed">■ stored</Badge> },
           { key: "mode", header: "Mode", cell: (r) => modeLabel(r.mode) },
           { key: "geo", header: "Geometry", cell: (r) => (r.geometry_kind === "traced" ? "Traced plan" : "Rectangle") },
+          { key: "type", header: "Type", cell: (r) => r.building_type },
           { key: "obj", header: "Baseline → best on front", mono: true, cell: (r) => `${num(r.baseline_objective)} → ${num(r.best_pareto_objective)} ${r.objective.unit}` },
+          { key: "rec", header: "Recommended", mono: true, cell: (r) => r.recommended_id ?? "–" },
+          { key: "q", header: "Inputs", cell: (r) => <Badge tone={r.input_quality === "high" ? "passed" : r.input_quality === "medium" ? "partial" : "failed"}>{r.input_quality}</Badge> },
           { key: "n", header: "Pareto / all", mono: true, cell: (r) => `${r.n_pareto} / ${r.n_packages}` },
           { key: "id", header: "run_id", mono: true, cell: (r) => r.run_id },
         ]} />

@@ -103,3 +103,35 @@ export function pruneOpenings(t: TraceState): TraceState {
 
 /** Deep equality on the JSON form (used to detect an unmodified sample plan). */
 export const sameJson = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Rectangle plan from dimensions, for users without a drawing: windows in ~2.4 m bays per facade sized to
+ * reach the requested window-to-wall ratio. Facades are N, E, S, W before the north rotation.
+ */
+export function rectanglePlan(width: number, depth: number, floorHeight: number, wwr: Record<"N" | "E" | "S" | "W", number>) {
+  const outline: [number, number][] = [[0, 0], [width, 0], [width, depth], [0, depth]];
+  const windows: Opening[] = [];
+  (["N", "E", "S", "W"] as const).forEach((f, edge) => {
+    const L = f === "N" || f === "S" ? width : depth;
+    const target = wwr[f] * L * floorHeight;
+    if (target <= 0) return;
+    const n = Math.max(1, Math.round(L / 2.4));
+    const bay = L / n;
+    let w = Math.min(0.8 * bay, target / (n * 1.5));
+    let h = target / (n * w);
+    const hMax = floorHeight - 0.95; // default sill 0.9 m plus 0.05 m head clearance
+    if (h > hMax) { h = hMax; w = Math.min(0.8 * bay, target / (n * h)); }
+    if (w < 0.3) return;
+    for (let i = 0; i < n; i++) windows.push({ edge, offset_m: r2(bay * (i + 0.5)), width_m: r2(w), height_m: r2(h), sill_m: 0.9 });
+  });
+  return { outline, windows };
+}
+
+/** Grid-paper underlay (SVG data URL) for plans entered as dimensions. */
+export function gridPaper(widthPx: number, heightPx: number, pxPerM: number) {
+  const lines: string[] = [];
+  for (let x = 0; x <= widthPx; x += pxPerM) lines.push(`<path d="M${x} 0V${heightPx}" stroke="#e3ddd1" stroke-width="${x % (pxPerM * 5) ? 1 : 2}"/>`);
+  for (let y = 0; y <= heightPx; y += pxPerM) lines.push(`<path d="M0 ${y}H${widthPx}" stroke="#e3ddd1" stroke-width="${y % (pxPerM * 5) ? 1 : 2}"/>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${widthPx}" height="${heightPx}"><rect width="100%" height="100%" fill="#fbfaf7"/>${lines.join("")}</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}

@@ -1,12 +1,17 @@
 """Exhaustive package enumeration and Pareto filtering (cost vs objective, both minimised)."""
 from itertools import combinations
 
-VERSION = "optimizer-enumerate-0.2.0"
+VERSION = "optimizer-enumerate-0.3.0"
 
 
-def packages(item_ids):
-    """Every subset of interventions, smallest first. The empty set is the baseline."""
-    return [list(c) for r in range(len(item_ids) + 1) for c in combinations(item_ids, r)]
+def packages(item_ids, excludes=None):
+    """Every feasible subset of interventions, smallest first. The empty set is the baseline.
+
+    excludes maps an id to ids it cannot be combined with (technical applicability constraints).
+    """
+    excludes = excludes or {}
+    return [list(c) for r in range(len(item_ids) + 1) for c in combinations(item_ids, r)
+            if not any(b in excludes.get(a, ()) for a in c for b in c)]
 
 
 def pareto_mask(points):

@@ -71,8 +71,9 @@ function CompareBody({ loaded, pkgs, setPkg }: { loaded: Loaded[]; pkgs: Record<
     ["Change vs own baseline", (c) => `${num(((c.pkg.objective - c.base.objective) / (c.base.objective || 1)) * 100, 1)} %`],
     ["P10–P90", (c) => (c.pkg.uncertainty ? `${num(c.pkg.uncertainty.p10)} – ${num(c.pkg.uncertainty.p90)}` : "–")],
     ["Cost min / likely / max", (c) => <>{bdt(c.pkg.cost_bdt.low, c.pkg.cost_bdt.high, c.pkg.cost_bdt.likely)}{delta(c, (p) => p.cost_bdt.likely)}</>],
-    ["Problem hours", (c) => <>{num(c.pkg.heat_balance.hours)}{delta(c, (p) => p.heat_balance.hours)}</>],
-    ["Top heat source", (c) => surfaceLabel(c.pkg.heat_balance.by_surface[0].id)],
+    ["Problem hours", (c) => (c.pkg.heat_balance ? num(c.pkg.heat_balance.hours) : "not stored")],
+    ["Top heat source", (c) => (c.pkg.heat_balance ? surfaceLabel(c.pkg.heat_balance.by_surface[0].id) : "not stored")],
+    ["Recommended by the run", (c) => c.report.recommendation.package_id ?? "none"],
   ];
 
   return (
