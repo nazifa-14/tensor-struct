@@ -1,0 +1,211 @@
+{
+ "dims.width": {
+  "x": 297,
+  "y": 426.984375,
+  "width": 112,
+  "height": 30
+ },
+ "dims.depth": {
+  "x": 452,
+  "y": 426.984375,
+  "width": 112,
+  "height": 30
+ },
+ "dims.floors": {
+  "x": 619,
+  "y": 426.984375,
+  "width": 112,
+  "height": 30
+ },
+ "dims.north": {
+  "x": 875,
+  "y": 426.984375,
+  "width": 112,
+  "height": 30
+ },
+ "dims.form": {
+  "x": 280,
+  "y": 349.984375,
+  "width": 1136,
+  "height": 271.328125
+ },
+ "construct.card": {
+  "x": 280,
+  "y": 89.515625,
+  "width": 1136,
+  "height": 319.9375
+ },
+ "construct.roof": {
+  "x": 297,
+  "y": 269.421875,
+  "width": 112,
+  "height": 30
+ },
+ "construct.wall": {
+  "x": 297,
+  "y": 197.71875,
+  "width": 112,
+  "height": 30
+ },
+ "construct.roofu": {
+  "x": 856,
+  "y": 197.71875,
+  "width": 112,
+  "height": 30
+ },
+ "openings.card": {
+  "x": 280,
+  "y": 90.453125,
+  "width": 1136,
+  "height": 341.265625
+ },
+ "openings.shgc": {
+  "x": 856,
+  "y": 198.65625,
+  "width": 112,
+  "height": 30
+ },
+ "openings.shade": {
+  "x": 297,
+  "y": 270.359375,
+  "width": 112,
+  "height": 30
+ },
+ "climate.card": {
+  "x": 280,
+  "y": 89.984375,
+  "width": 1136,
+  "height": 326.703125
+ },
+ "mode.card": {
+  "x": 280,
+  "y": 89.6875,
+  "width": 1136,
+  "height": 319.828125
+ },
+ "mode.ac": {
+  "x": 297,
+  "y": 372.515625,
+  "width": 1102,
+  "height": 20
+ },
+ "budget.card": {
+  "x": 280,
+  "y": 296.25,
+  "width": 1136,
+  "height": 282.828125
+ },
+ "budget.input": {
+  "x": 297,
+  "y": 510.75,
+  "width": 160,
+  "height": 30
+ },
+ "work.model": {
+  "x": 280,
+  "y": 80,
+  "width": 667.1875,
+  "height": 677.65625
+ },
+ "surfaces.card": {
+  "x": 971.1875,
+  "y": 90.078125,
+  "width": 444.796875,
+  "height": 495.109375
+ },
+ "heat.card": {
+  "x": 971.1875,
+  "y": 90.1875,
+  "width": 444.796875,
+  "height": 402.75
+ },
+ "pareto.card": {
+  "x": 971.1875,
+  "y": 90.3125,
+  "width": 444.796875,
+  "height": 355.0625
+ },
+ "rec.card": {
+  "x": 971.1875,
+  "y": 89.796875,
+  "width": 444.796875,
+  "height": 577.828125
+ },
+ "catalog.table": {
+  "x": 281,
+  "y": 59.6875,
+  "width": 1134,
+  "height": 1035.375
+ },
+ "catalog.rows": [
+  {
+   "text": "Reflective roof coating",
+   "x": 281,
+   "y": 139,
+   "width": 1134,
+   "height": 91.65625
+  },
+  {
+   "text": "Roof insulation (50 mm board + screed)",
+   "x": 281,
+   "y": 230.65625,
+   "width": 1134,
+   "height": 108.984375
+  },
+  {
+   "text": "External wall insulation and render",
+   "x": 281,
+   "y": 339.640625,
+   "width": 1134,
+   "height": 91.65625
+  },
+  {
+   "text": "External shading fins and overhangs",
+   "x": 281,
+   "y": 431.296875,
+   "width": 1134,
+   "height": 108.984375
+  },
+  {
+   "text": "Solar-control window film",
+   "x": 281,
+   "y": 540.28125,
+   "width": 1134,
+   "height": 126.3125
+  },
+  {
+   "text": "Solar-control low-e glazing",
+   "x": 281,
+   "y": 666.59375,
+   "width": 1134,
+   "height": 126.3125
+  },
+  {
+   "text": "Shade trees and planting on east and west sides",
+   "x": 281,
+   "y": 792.90625,
+   "width": 1134,
+   "height": 103.640625
+  },
+  {
+   "text": "Secured night-ventilation openings",
+   "x": 281,
+   "y": 896.546875,
+   "width": 1134,
+   "height": 106.3125
+  },
+  {
+   "text": "Cross-ventilation openings on opposite facades",
+   "x": 281,
+   "y": 1002.859375,
+   "width": 1134,
+   "height": 92.203125
+  }
+ ],
+ "turn.canvas": {
+  "x": 281,
+  "y": 373.640625,
+  "width": 1134,
+  "height": 640
+ }
+}

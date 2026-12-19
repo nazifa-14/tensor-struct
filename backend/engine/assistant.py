@@ -2,14 +2,17 @@
 
 Every answer is built from tool calls over a stored run report and carries claims: (value, field_path).
 validate() rejects any answer containing a number that no tool returned. The default engine composes
-answers deterministically; an optional Claude engine (answer_llm) phrases them from the same tools and
-falls back to the deterministic answer when its text fails validation, refuses, or errors.
+answers deterministically; an optional Gemini engine (answer_llm) phrases them from the same tools and
+falls back to the deterministic answer when its text fails validation, is blocked, or errors.
 """
 import json
+import os
 import re
 
 VERSION = "assistant-grounded-0.1.0"
-LLM_MODEL = "claude-opus-5-5"
+LLM_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+BLOCKED = {"SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII"}
 
 INTENTS = {
     "why_recommended": ["why", "recommend", "select", "chose", "choose", "best", "pick", "suggest"],
@@ -256,7 +259,7 @@ def suggested_answers(report):
             "answers": [{**answer(report, q), "suggested": True} for _, q in SUGGESTED]}
 
 
-# ---------------------------------------------------------------- optional Claude engine
+# ---------------------------------------------------------------- optional Gemini engine
 
 SYSTEM = ("You are the engineering assistant of a building retrofit decision-support tool. Answer the user's question about one "
           "stored analysis run using only the tools. Every number you write must come from a tool result; if the tools do not "
@@ -266,47 +269,59 @@ SYSTEM = ("You are the engineering assistant of a building retrofit decision-sup
 
 
 def tool_schemas():
-    return [{"name": n, "description": d, "strict": True,
-             "input_schema": {"type": "object", "properties": props, "required": list(props),
-                              "additionalProperties": False}}
-            for n, (_, d, props) in TOOLS.items()]
+    """Gemini function declarations; tools without arguments carry no parameters (Gemini rejects empty objects)."""
+    decls = []
+    for n, (_, d, props) in TOOLS.items():
+        decl = {"name": n, "description": d}
+        if props:
+            decl["parameters"] = {"type": "OBJECT", "required": list(props),
+                                  "properties": {k: {**v, "type": v["type"].upper()} for k, v in props.items()}}
+        decls.append(decl)
+    return [{"functionDeclarations": decls}]
+
+
+def gemini_client(api_key, model=None):
+    """A callable that posts one generateContent request and returns the JSON response."""
+    import httpx
+
+    def post(payload):
+        r = httpx.post(GEMINI_URL.format(model=model or LLM_MODEL), json=payload, headers={"x-goog-api-key": api_key}, timeout=30)
+        r.raise_for_status()
+        return r.json()
+    return post
 
 
 def answer_llm(report, question, client, max_turns=6):
-    """Claude with constrained tool calling; validated, with a deterministic fallback."""
-    import anthropic  # optional dependency, only needed when an API key is configured
-
+    """Gemini with function calling over the run's tools; validated, with a deterministic fallback."""
     fallback = answer(report, question)
-    messages = [{"role": "user", "content": question[:2000]}]
+    contents = [{"role": "user", "parts": [{"text": question[:2000]}]}]
     outputs = []
     try:
         for _ in range(max_turns):
-            resp = client.beta.messages.create(
-                model=LLM_MODEL, max_tokens=4000, system=SYSTEM, tools=tool_schemas(), messages=messages,
-                output_config={"effort": "low"},
-                betas=["server-side-fallback-2026-07-01"], fallbacks="default",
-            )
-            if resp.stop_reason == "refusal":
+            resp = client({"systemInstruction": {"parts": [{"text": SYSTEM}]}, "contents": contents, "tools": tool_schemas(),
+                           "generationConfig": {"temperature": 0.2, "maxOutputTokens": 1200}})
+            cand = (resp.get("candidates") or [{}])[0]
+            if resp.get("promptFeedback", {}).get("blockReason") or cand.get("finishReason") in BLOCKED:
                 return {**fallback, "fallback_reason": "model refused"}
-            if resp.stop_reason != "tool_use":
+            parts = cand.get("content", {}).get("parts", [])
+            calls = [p["functionCall"] for p in parts if "functionCall" in p]
+            if not calls:
                 break
-            messages.append({"role": "assistant", "content": resp.content})
-            results = []
-            for block in resp.content:
-                if block.type != "tool_use":
-                    continue
-                fn = TOOLS.get(block.name)
+            contents.append(cand["content"])  # echoed verbatim, thought signatures included
+            replies = []
+            for call in calls:
+                fn = TOOLS.get(call.get("name"))
                 try:
-                    out = fn[0](report, **(block.input or {})) if fn else {"error": f"unknown tool {block.name}"}
+                    out = fn[0](report, **(call.get("args") or {})) if fn else {"error": f"unknown tool {call.get('name')}"}
                     outputs.append(out)
-                    results.append({"type": "tool_result", "tool_use_id": block.id, "content": json.dumps(out)})
                 except (KeyError, TypeError, ValueError) as e:
-                    results.append({"type": "tool_result", "tool_use_id": block.id, "content": f"error: {e}", "is_error": True})
-            messages.append({"role": "user", "content": results})
+                    out = {"error": str(e)}
+                replies.append({"functionResponse": {"name": call.get("name"), "response": {"result": out}}})
+            contents.append({"role": "user", "parts": replies})
         else:
             return {**fallback, "fallback_reason": "tool loop did not finish"}
-        text = "\n".join(b.text for b in resp.content if b.type == "text").strip()
-    except anthropic.APIError as e:
+        text = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
+    except Exception as e:  # network, HTTP status and malformed responses all fall back to the grounded answer
         return {**fallback, "fallback_reason": f"API error: {type(e).__name__}"}
     ungrounded = validate(text, outputs + [{"q": budget_from(question)}])
     if not text or ungrounded:

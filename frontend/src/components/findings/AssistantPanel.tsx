@@ -47,7 +47,7 @@ export function AssistantPanel({ runId }: { runId: string }) {
               <p className="whitespace-pre-line">{a.text}</p>
               <div className="mt-2 flex flex-wrap items-center gap-1.5">
                 <Badge tone={a.validated ? "passed" : "failed"}>{a.validated ? "■ grounded" : "✕ not validated"}</Badge>
-                <Badge>{a.engine.startsWith("llm:") ? `Claude (${a.engine.slice(4)})` : DEMO_MODE ? "precomputed" : "rule-based"}</Badge>
+                <Badge>{a.engine.startsWith("llm:") ? `Gemini (${a.engine.slice(4)})` : DEMO_MODE ? "precomputed" : "rule-based"}</Badge>
                 {a.fallback_reason && <Badge tone="warn" title={a.fallback_reason}>fallback used</Badge>}
                 {a.claims.length > 0 && (
                   <details className="text-[11px] text-ink-2">

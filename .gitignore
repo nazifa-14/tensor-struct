@@ -21,3 +21,11 @@ out/
 # Playwright
 frontend/test-results/
 frontend/playwright-report/
+
+# Video: rendered films, HyperFrames local state and caches, raw globe frame dump (regenerated, ~600 MB)
+video/renders/
+video/.hyperframes/
+video/.media/
+video/.thumbnails/
+video/.transcode-cache/
+video/assets/map/frames-globe-open/

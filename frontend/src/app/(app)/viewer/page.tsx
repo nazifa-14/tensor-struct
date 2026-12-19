@@ -73,7 +73,7 @@ function ViewerBody({ report, viz, initialPkg }: { report: Report; viz: Viz; ini
         caption={<>{viz.geometry.label} · run {report.run_id} · {pkg} · {labelAt(viz, hour)} · scenario_not_forecast</>} />
       {overlay && (
         <label className="flex flex-col gap-1 font-mono text-xs text-ink-2">
-          {labelAt(viz, hour)} · outdoor {num(viz.series.t_out[hour], 1)} °C · indoor {num(t[hour], 1)} °C
+          {labelAt(viz, hour)} · outdoor {num(viz.series.t_out[hour], 1)} °C · indoor {t ? `${num(t[hour], 1)} °C (simulated)` : "series not stored for this package"}
           <input type="range" min={0} max={viz.series.hours - 1} value={hour} onChange={(e) => setHour(Number(e.target.value))}
             className="accent-[var(--color-accent)]" aria-label="Hour within the stored hottest two-week window" />
         </label>

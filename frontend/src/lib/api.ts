@@ -312,9 +312,15 @@ export const api = {
   climate: (scenario: string) => get(url(`/demo-data/climate/${encodeURIComponent(scenario)}.json`, `/api/v1/climate?scenario=${encodeURIComponent(scenario)}`), ClimateFile),
   suggested: async (id: string) => get(url(`/demo-data/assistant/${checkId(id)}.json`, `/api/v1/runs/${id}/assistant`), Suggested),
 
-  /** Live: the backend answers with tools (optionally Claude). Demo: matches the question to a precomputed grounded answer. */
+  /** Live: the backend answers with tools (optionally Gemini). Demo: Gemini phrases from the precomputed grounded answers
+   *  (server route, validated); if it is not configured or fails validation, the closest precomputed answer is used. */
   ask: async (id: string, question: string): Promise<Answer> => {
     if (DEMO_MODE) {
+      const llm = await fetch("/api/assistant", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ run_id: checkId(id), question }),
+      }).then((r) => (r.ok ? r.json() : null), () => null);
+      const parsed = llm && Answer.safeParse(llm);
+      if (parsed?.success) return parsed.data;
       const s = await api.suggested(id);
       const q = question.toLowerCase();
       const scored = Object.entries(s.intents).map(([intent, words]) => [intent, words.filter((w) => q.includes(w)).length] as const);

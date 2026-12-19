@@ -105,3 +105,13 @@ test("navbar: Learn menu, command palette and new-analysis CTA", async ({ page }
   await page.getByRole("link", { name: "New analysis" }).first().click();
   await page.waitForURL(/\/analyze/);
 });
+
+test("viewer handles packages without a stored hourly series", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  const r = JSON.parse(readFileSync(path.join(process.cwd(), "public", "demo-data", "runs", `${RUN}.json`), "utf8"));
+  const noSeries = r.packages.find((p: { heat_balance: unknown }) => p.heat_balance === null).id;
+  await page.goto(`/viewer?run=${RUN}&pkg=${noSeries}`);
+  await expect(page.getByText("series not stored for this package")).toBeVisible({ timeout: 15_000 });
+  expect(errors).toEqual([]);
+});

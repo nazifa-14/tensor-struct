@@ -146,14 +146,13 @@ def assistant_suggested(run_id: str):
 
 @app.post("/api/v1/runs/{run_id}/assistant")
 def ask_assistant(run_id: str, body: dict = Body(...)):
-    """Grounded answer about a stored run. Set ASSISTANT_ENGINE=claude to phrase answers with Claude (validated, with fallback)."""
+    """Grounded answer about a stored run. Set GEMINI_API_KEY to phrase answers with Gemini (validated, with fallback)."""
     question = body.get("question") if isinstance(body, dict) else None
     if not isinstance(question, str) or not 1 <= len(question.strip()) <= 2000:
         raise HTTPException(422, "question must be 1-2000 characters")
     report = _read("runs", run_id)
-    if os.environ.get("ASSISTANT_ENGINE") == "claude":
-        import anthropic
-        return assistant.answer_llm(report, question, anthropic.Anthropic())
+    if os.environ.get("GEMINI_API_KEY"):
+        return assistant.answer_llm(report, question, assistant.gemini_client(os.environ["GEMINI_API_KEY"]))
     return assistant.answer(report, question)
 
 

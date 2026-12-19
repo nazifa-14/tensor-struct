@@ -16,7 +16,7 @@ Source: `CoolBuild_Project_Proposal (1).docx`. This file maps each proposal feat
 | 5.5 Simulation records assumptions and input quality | **done** | New `input_quality` (high/medium/low, provided vs defaulted, what to measure first) and `LOW_INPUT_QUALITY` flag |
 | 5.6 Budget-aware optimization with priorities | **done** | Engine takes `budget_bdt` and `priority` (balanced / comfort / cost); exhaustive search over feasible packages (exclusions respected); `recommendation` with rationale lines each tied to a report field. G3 checks budget compliance. NSGA-II not needed: the full set is enumerated exactly. |
 | 5.7 Before/after visualization, toggles, labelled simulated | **done** | Existing split view + toggles; toggles now disable incompatible options; heat overlay labelled simulated; new interventions visible in 3D (render, film tint, vents, shade trees) |
-| 5.8 AI assistant (tool-using, cites outputs) and report generator | **done** | `backend/engine/assistant.py`: tools over the stored run, claims with field paths, validator that rejects any number no tool returned. Optional Claude engine (`ASSISTANT_ENGINE=claude`, model `claude-opus-5-5`, server-side refusal fallback enabled) falls back to the grounded answer if validation fails. Findings has an assistant panel; reports include an **action plan**. Gate **G4 now passes** (fixtures + adversarial prompts). |
+| 5.8 AI assistant (tool-using, cites outputs) and report generator | **done** | `backend/engine/assistant.py`: tools over the stored run, claims with field paths, validator that rejects any number no tool returned. Optional Gemini engine (set `GEMINI_API_KEY`; model `gemini-3.8-flash`, override with `GEMINI_MODEL`) uses function calling over the same tools and falls back to the grounded answer if validation fails, the answer is blocked, or the API errors. On the deployed demo site, `frontend/src/app/api/assistant/route.ts` lets Gemini phrase answers from the run's precomputed grounded answers, with the same number check. Findings has an assistant panel; reports include an **action plan**. Gate **G4 now passes** (fixtures + adversarial prompts). |
 | Building archetypes (house, apartment, classroom, office) | **done** | `building_type` sets default internal gains |
 | Background jobs for long runs | **done (in-process)** | `POST /api/v1/jobs`, `GET /api/v1/jobs/{id}` with real stage/progress; analyze page shows live progress. Not Redis/Celery yet. |
 | Measured validation against EnergyPlus (G1) | **not done** | Needs EnergyPlus runs; G1 stays pending |
@@ -36,7 +36,7 @@ Source: `CoolBuild_Project_Proposal (1).docx`. This file maps each proposal feat
 
 - `report/3`, `viz/3` (humidity and wind series; hourly detail stored for baseline, single interventions and Pareto packages to keep files small).
 - New endpoints: `/api/v1/jobs`, `/api/v1/jobs/{id}`, `/api/v1/runs/{id}/assistant` (GET suggested, POST ask), `/api/v1/climate`.
-- Engine versions bumped (weather 0.2.0, thermal 0.3.0, optimizer 0.3.0); `anthropic` added to `requirements.txt` (only used when `ASSISTANT_ENGINE=claude`).
+- Engine versions bumped (weather 0.2.0, thermal 0.3.0, optimizer 0.3.0); no LLM SDK dependency: the Gemini engine calls the REST API through `httpx`.
 - Demo data re-exported: 5 runs, assistant answers and climate files.
 
 ## Tests
@@ -55,5 +55,5 @@ Source: `CoolBuild_Project_Proposal (1).docx`. This file maps each proposal feat
 
 ## Left to do
 
-- Try the Claude assistant engine with a real key (`ASSISTANT_ENGINE=claude` plus `ANTHROPIC_API_KEY` on the backend). It is tested only with a fake client; no credentials were available on this machine.
+- Try the Gemini assistant with a real key (`GEMINI_API_KEY` on the backend, or as a Vercel environment variable for the demo site). It is tested only with a fake client.
 - G1 (EnergyPlus validation), the database/auth/storage stack and the roadmap items listed above.

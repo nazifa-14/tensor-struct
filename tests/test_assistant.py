@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import pytest
 
 from backend.engine import assistant, run
@@ -28,19 +26,19 @@ def test_validator_flags_invented_numbers():
 
 
 class FakeClient:
-    """Stands in for anthropic.Anthropic: one tool call, then a final text."""
+    """Stands in for gemini_client: one function call, then a final text (or a block)."""
 
-    def __init__(self, final_text, stop="end_turn"):
-        self.final_text, self.stop, self.calls = final_text, stop, 0
-        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self.create))
+    def __init__(self, final_text, finish="STOP"):
+        self.final_text, self.finish, self.calls = final_text, finish, 0
 
-    def create(self, **kwargs):
+    def __call__(self, payload):
         self.calls += 1
-        assert kwargs["model"] == assistant.LLM_MODEL and kwargs["tools"]
+        assert payload["tools"][0]["functionDeclarations"] and payload["systemInstruction"]
         if self.calls == 1:
-            return SimpleNamespace(stop_reason="tool_use", content=[
-                SimpleNamespace(type="tool_use", id="t1", name="get_recommendation", input={})])
-        return SimpleNamespace(stop_reason=self.stop, content=[SimpleNamespace(type="text", text=self.final_text)])
+            return {"candidates": [{"finishReason": "STOP", "content": {"role": "model", "parts": [
+                {"functionCall": {"name": "get_recommendation", "args": {}}}]}}]}
+        assert payload["contents"][-1]["parts"][0]["functionResponse"]["name"] == "get_recommendation"
+        return {"candidates": [{"finishReason": self.finish, "content": {"role": "model", "parts": [{"text": self.final_text}]}}]}
 
 
 def test_llm_answer_validated(report):
@@ -55,5 +53,12 @@ def test_llm_ungrounded_answer_falls_back(report):
 
 
 def test_llm_refusal_falls_back(report):
-    out = assistant.answer_llm(report, "Why?", FakeClient("", stop="refusal"))
+    out = assistant.answer_llm(report, "Why?", FakeClient("", finish="SAFETY"))
     assert out["fallback_reason"] == "model refused"
+
+
+def test_llm_api_error_falls_back(report):
+    def broken(payload):
+        raise ConnectionError("no network")
+    out = assistant.answer_llm(report, "Why?", broken)
+    assert out["fallback_reason"] == "API error: ConnectionError" and out["validated"]
