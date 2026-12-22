@@ -1,6 +1,0 @@
-{
-  "file": "dhaka_apartment_sensor_log.csv",
-  "is_real_logger_data": false,
-  "label": "Demo sensor log sample (NOT real field logger data)",
-  "weather_cost_provenance_note": "Demo weather/cost baselines; verify regional BDT bounds in data/material_catalog.v1.json before engineering use"
-}

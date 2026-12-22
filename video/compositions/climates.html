@@ -1,0 +1,112 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--navy); }
+    #k-track { position: absolute; left: 0; top: 0; width: 5760px; height: 1080px; }
+    .k-pane { position: absolute; top: 0; width: 1920px; height: 1080px; overflow: hidden; }
+    .k-in { position: absolute; inset: 0; }
+    .k-in > img { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .k-fx { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+    .k-haze { position: absolute; left: -240px; width: 2400px; background: linear-gradient(to right, rgba(255,238,214,0) 0%, rgba(255,238,214,0.38) 50%, rgba(255,238,214,0) 100%); }
+    .k-air { fill: none; stroke: var(--teal); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 26 18; }
+    .k-wave { fill: none; stroke: #ff9a4d; stroke-width: 4; stroke-linecap: round; }
+    #k-sweep { position: absolute; top: 0; left: 0; width: 3840px; height: 1080px;
+      background: linear-gradient(to right, rgba(150,190,235,0) 0%, rgba(150,190,235,0.28) 35%, rgba(255,196,120,0.42) 65%, rgba(255,196,120,0) 100%); }
+    .k-tag { position: absolute; display: flex; align-items: center; gap: 14px; font-family: var(--font-display); font-weight: 700;
+      font-size: 30px; letter-spacing: 0.14em; color: #ffffff; white-space: nowrap; background: rgba(10,22,40,0.78); padding: 10px 18px 10px 14px; }
+    .k-tag i { width: 14px; height: 14px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 0 6px rgba(46,196,182,0.25); }
+    .k-tag b { display: block; width: 70px; height: 2px; background: #ffffff; opacity: 0.8; }
+    #k-title { position: absolute; left: 96px; top: 96px; }
+    #k-title div { font-family: var(--font-display); font-weight: 800; font-size: 104px; line-height: 1.0; letter-spacing: -0.02em; color: #ffffff;
+      text-shadow: 0 4px 30px rgba(10,22,40,0.5); }
+    #k-dot { position: absolute; left: 0; top: 0; width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%;
+      background: radial-gradient(circle, #fff1d6 0%, #ff8a3d 45%, rgba(255,90,36,0) 72%); }
+    #k-end { position: absolute; inset: 0; background: var(--navy); opacity: 0; }
+  </style>
+  <div id="root" data-composition-id="climates" data-width="1920" data-height="1080">
+    <div id="k-track">
+      <!-- tropical: haze, sun, airflow -->
+      <div class="k-pane" id="k-p1" style="left: 0">
+        <div class="k-in" id="k-i1">
+          <img src="assets/env/tropical.svg" alt="A humid South Asian neighbourhood with a five-storey apartment block, drawn" />
+          <div class="k-haze" style="top: 600px; height: 150px"></div>
+          <div class="k-haze" style="top: 700px; height: 220px"></div>
+          <svg class="k-fx" viewBox="0 0 1920 1080" aria-hidden="true">
+            <path class="k-air" d="M-40 640 C 300 610, 520 660, 760 640 S 1300 600, 1980 650" />
+            <path class="k-air" d="M-40 760 C 340 740, 600 790, 900 770 S 1400 730, 1980 780" />
+          </svg>
+        </div>
+        <div class="k-tag" id="k-l1" style="left: 1300px; top: 420px"><i></i><b></b>TROPICAL — SOUTH ASIA</div>
+      </div>
+      <!-- arid: intense sun and roof heat -->
+      <div class="k-pane" id="k-p2" style="left: 1920px">
+        <div class="k-in" id="k-i2">
+          <img src="assets/env/arid.svg" alt="A flat-roofed desert building under intense sun, drawn" />
+          <svg class="k-fx" viewBox="0 0 1920 1080" aria-hidden="true">
+            <defs><linearGradient id="k-roofg" x1="0" x2="1"><stop offset="0" stop-color="#ff5a24" stop-opacity="0" /><stop offset="0.5" stop-color="#ff5a24" /><stop offset="1" stop-color="#ff5a24" stop-opacity="0" /></linearGradient></defs>
+            <g stroke="#ffb15e" stroke-width="4" opacity="0.55" id="k-rays"><line x1="960" y1="230" x2="760" y2="460" /><line x1="960" y1="230" x2="960" y2="460" /><line x1="960" y1="230" x2="1160" y2="460" /></g>
+            <rect id="k-roofheat" x="610" y="452" width="700" height="34" fill="url(#k-roofg)" />
+            <path class="k-wave" d="M700 440 q 20 -14 40 0 t 40 0 t 40 0" /><path class="k-wave" d="M880 430 q 20 -14 40 0 t 40 0 t 40 0" />
+            <path class="k-wave" d="M1060 440 q 20 -14 40 0 t 40 0 t 40 0" /><path class="k-wave" d="M800 420 q 20 -14 40 0 t 40 0 t 40 0" />
+          </svg>
+        </div>
+        <div class="k-tag" id="k-l2" style="left: 1330px; top: 420px"><i></i><b></b>ARID — MIDDLE EAST</div>
+      </div>
+      <!-- temperate: seasonal light and summer heat -->
+      <div class="k-pane" id="k-p3" style="left: 3840px">
+        <div class="k-in" id="k-i3">
+          <img src="assets/env/temperate.svg" alt="A European terrace street in summer with pitched roofs, drawn" />
+          <svg class="k-fx" viewBox="0 0 1920 1080" aria-hidden="true">
+            <polygon id="k-roofwarm" points="650,600 960,470 1270,600" fill="#ff6a2c" opacity="0" />
+          </svg>
+          <div id="k-sweep"></div>
+        </div>
+        <div class="k-tag" id="k-l3" style="left: 1300px; top: 440px"><i></i><b></b>TEMPERATE — EUROPE</div>
+      </div>
+    </div>
+    <div id="k-dot"></div>
+    <div id="k-title"><div id="k-t1">ONE PLANET.</div><div id="k-t2">DIFFERENT CLIMATES.</div></div>
+    <div id="k-end"></div>
+  </div>
+  <script>
+    // timed to the voice: "But heat doesn't affect every building equally." 0.4-3.8, then "Humidity" ~4.3 (tropical),
+    // "solar exposure, materials, orientation" (arid), "insulation, and ventilation ... different climates" (temperate)
+    const tl = gsap.timeline({ paused: true });
+    const W1 = 4.8, W2 = 8.0;
+    tl.fromTo("#k-i1", { scale: 1.1, transformOrigin: "50% 45%" }, { scale: 1.0, duration: W1 + 0.3, ease: "power1.out" }, 0);
+    tl.to("#k-track", { x: -1920, duration: 0.45, ease: "power3.inOut" }, W1);
+    tl.fromTo("#k-i2", { scale: 1.06, transformOrigin: "50% 45%" }, { scale: 1.0, duration: 3.6, ease: "power1.out" }, W1 + 0.2);
+    tl.to("#k-track", { x: -3840, duration: 0.45, ease: "power3.inOut" }, W2);
+    tl.fromTo("#k-i3", { scale: 1.06, transformOrigin: "50% 45%" }, { scale: 1.0, duration: 5.1, ease: "power1.out" }, W2 + 0.2);
+    tl.fromTo("#k-t1", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 0.3);
+    tl.fromTo("#k-t2", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" }, 1.0);
+    tl.to("#k-title", { opacity: 0, duration: 0.3, ease: "power2.in" }, 3.9);
+    // tropical: drifting haze, moving airflow
+    tl.fromTo(".k-haze", { x: -160 }, { x: 160, duration: 5.2, ease: "none" }, 0);
+    tl.fromTo("#k-p1 .k-air", { strokeDashoffset: 0, opacity: 0 }, { strokeDashoffset: -500, opacity: 0.9, duration: 5.0, ease: "none" }, 0.2);
+    // arid: rays strike the roof, heat spreads and shimmers
+    tl.fromTo("#k-rays line", { opacity: 0 }, { opacity: 1, duration: 0.4, stagger: 0.12 }, W1 + 0.4);
+    tl.fromTo("#k-roofheat", { scaleX: 0, opacity: 0.4, transformOrigin: "50% 50%" }, { scaleX: 1, opacity: 1, duration: 1.4, ease: "power2.out" }, W1 + 0.7);
+    tl.fromTo(".k-wave", { y: 0, opacity: 0 }, { y: -60, opacity: 0.9, duration: 1.2, stagger: 0.3, ease: "sine.out" }, W1 + 1.1);
+    tl.to(".k-wave", { opacity: 0, duration: 0.5, stagger: 0.3 }, W1 + 2.3);
+    // temperate: the light moves through the seasons into summer; the roof warms
+    tl.fromTo("#k-sweep", { x: -3840 }, { x: 1920, duration: 4.2, ease: "sine.inOut" }, W2 + 0.3);
+    tl.to("#k-roofwarm", { opacity: 0.45, duration: 1.8, ease: "power1.in" }, W2 + 2.0);
+    [["#k-l1", 1.6], ["#k-l2", W1 + 0.8], ["#k-l3", W2 + 0.8]].forEach(([l, t]) => {
+      tl.fromTo(`${l} b`, { scaleX: 0, transformOrigin: "0 50%" }, { scaleX: 1, duration: 0.35, ease: "power2.out" }, t);
+      tl.fromTo(l, { opacity: 0, x: -12 }, { opacity: 1, x: 0, duration: 0.4, ease: "power3.out" }, t);
+    });
+    // one heat particle carries the camera from roof to roof
+    tl.set("#k-dot", { x: 1180, y: 460, opacity: 0 }, 0);
+    [W1, W2].forEach((w) => {
+      tl.set("#k-dot", { x: 1180, y: 466 }, w - 0.55);
+      tl.to("#k-dot", { opacity: 1, duration: 0.2 }, w - 0.5);
+      tl.to("#k-dot", { x: 1700, y: 300, duration: 0.5, ease: "power2.in" }, w - 0.5);
+      tl.to("#k-dot", { x: 760, y: 330, duration: 0.45, ease: "power3.inOut" }, w);
+      tl.to("#k-dot", { x: 960, y: 468, duration: 0.4, ease: "power2.out" }, w + 0.45);
+      tl.to("#k-dot", { opacity: 0, duration: 0.25 }, w + 0.85);
+    });
+    tl.to("#k-end", { opacity: 1, duration: 0.6, ease: "power2.in" }, 12.7);
+    window.__timelines["climates"] = tl;
+  </script>
+
+</template>
