@@ -1,23 +1,31 @@
 # Python
-__pycache__/
-*.py[cod]
-*.egg-info/
 .venv/
-venv/
+__pycache__/
 .pytest_cache/
-.ruff_cache/
-.mypy_cache/
 
-# Node / Next.js
+# Env files (keep the example)
+.env*
+!.env.example
+
+# Live run store and local databases
+data/runs/
+data/viz/
+data/*.db
+
+# Node / Next
 node_modules/
-frontend/.next/
-frontend/out/
-frontend/next-env.d.ts
+.next/
+out/
+*.tsbuildinfo
 
-# Env & local state
-.env
-.env.local
-*.db
-*.sqlite3
-.DS_Store
-Thumbs.db
+# Playwright
+frontend/test-results/
+frontend/playwright-report/
+
+# Video: rendered films, HyperFrames local state and caches, raw globe frame dump (regenerated, ~600 MB)
+video/renders/
+video/.hyperframes/
+video/.media/
+video/.thumbnails/
+video/.transcode-cache/
+video/assets/map/frames-globe-open/

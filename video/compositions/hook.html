@@ -1,0 +1,149 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #03060b; }
+    #h-line { position: absolute; left: 360px; top: 539px; width: 1200px; height: 3px; background: var(--orange); transform-origin: center; }
+    #h-fac { position: absolute; inset: 0; perspective: 1400px; overflow: hidden; }
+    #h-fac-in { position: absolute; left: -240px; top: -160px; width: 2400px; height: 1400px; }
+    #h-fac-in svg { position: absolute; inset: 0; width: 2400px; height: 1400px; }
+    #h-flash { position: absolute; inset: 0; background: #fff3df; opacity: 0; }
+    #h-cut { position: absolute; inset: 0; }
+    #h-cut svg { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    .h-struct { fill: #1a2c45; stroke: #c9d4df; stroke-width: 3; }
+    .h-glass { fill: rgba(143, 211, 255, 0.14); stroke: #8fd3ff; stroke-width: 3; }
+    .h-p { fill: #ffb070; }
+    #h-words { position: absolute; left: 1120px; top: 250px; }
+    #h-words div { font-family: var(--font-display); font-weight: 800; font-size: 156px; line-height: 1.08; letter-spacing: -0.02em; }
+  </style>
+  <div id="root" data-composition-id="hook" data-width="1920" data-height="1080">
+    <div id="h-line"></div>
+
+    <!-- 1. the sunlit facade, close up -->
+    <div id="h-fac">
+      <div id="h-fac-in">
+        <svg viewBox="0 0 2400 1400" aria-hidden="true">
+          <defs>
+            <linearGradient id="h-conc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e6d3b2" /><stop offset="1" stop-color="#8c8172" /></linearGradient>
+            <linearGradient id="h-rake" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffb15e" stop-opacity="0.55" /><stop offset="0.45" stop-color="#ffcf91" stop-opacity="0.08" />
+              <stop offset="0.75" stop-color="#0a1628" stop-opacity="0.35" /><stop offset="1" stop-color="#03060b" stop-opacity="0.85" />
+            </linearGradient>
+            <radialGradient id="h-hot"><stop offset="0" stop-color="#ff3d1f" stop-opacity="0.85" /><stop offset="0.45" stop-color="#ff7a2e" stop-opacity="0.55" /><stop offset="1" stop-color="#ffb347" stop-opacity="0" /></radialGradient>
+            <linearGradient id="h-glassg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b5874" /><stop offset="1" stop-color="#0d1824" /></linearGradient>
+          </defs>
+          <rect width="2400" height="1400" fill="url(#h-conc)" />
+          <g id="h-bays"></g>
+          <rect width="2400" height="1400" fill="url(#h-rake)" />
+          <g id="h-therm"></g>
+          <g id="h-fparts"></g>
+        </svg>
+      </div>
+    </div>
+    <div id="h-flash"></div>
+
+    <!-- 2. the cutaway the camera enters -->
+    <div id="h-cut">
+      <svg viewBox="0 0 1920 1080" aria-hidden="true">
+        <defs>
+          <linearGradient id="h-warm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a24" stop-opacity="0.75" /><stop offset="1" stop-color="#ff9a4d" stop-opacity="0.3" /></linearGradient>
+          <pattern id="h-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#c9d4df" stroke-width="2" /></pattern>
+          <radialGradient id="h-sunglow"><stop offset="0" stop-color="#ffb15e" stop-opacity="0.55" /><stop offset="1" stop-color="#ffb15e" stop-opacity="0" /></radialGradient>
+        </defs>
+        <circle cx="300" cy="210" r="220" fill="url(#h-sunglow)" />
+        <circle id="h-sun" cx="300" cy="210" r="62" fill="#ff8a3d" />
+        <line x1="200" y1="880" x2="1720" y2="880" stroke="#9fb2c6" stroke-width="3" />
+        <!-- rooms warm up -->
+        <rect class="h-room" x="590" y="392" width="740" height="168" fill="url(#h-warm)" />
+        <rect class="h-room" x="590" y="576" width="740" height="144" fill="url(#h-warm)" />
+        <rect class="h-room" x="590" y="736" width="740" height="144" fill="url(#h-warm)" />
+        <polygon id="h-beam" points="330,240 360,262 900,560 760,560 590,480 590,420" fill="rgba(255,150,70,0.28)" />
+        <!-- structure -->
+        <rect class="h-struct" x="548" y="360" width="824" height="32" />
+        <rect class="h-struct" x="548" y="330" width="22" height="30" /><rect class="h-struct" x="1350" y="330" width="22" height="30" />
+        <rect class="h-struct" x="560" y="392" width="30" height="28" /><rect class="h-struct" x="560" y="500" width="30" height="100" />
+        <rect class="h-struct" x="560" y="690" width="30" height="62" /><rect class="h-struct" x="560" y="842" width="30" height="38" />
+        <rect class="h-glass" x="566" y="420" width="18" height="80" /><rect class="h-glass" x="566" y="600" width="18" height="90" /><rect class="h-glass" x="566" y="752" width="18" height="90" />
+        <rect class="h-struct" x="1330" y="392" width="30" height="488" /><rect x="1360" y="392" width="16" height="488" fill="url(#h-hatch)" stroke="#c9d4df" stroke-width="2" />
+        <rect class="h-struct" x="590" y="560" width="740" height="16" /><rect class="h-struct" x="590" y="720" width="740" height="16" />
+        <g id="h-cparts"></g>
+      </svg>
+    </div>
+
+    <div id="h-words">
+      <div id="h-w1" style="color: var(--orange)">HEAT.</div>
+      <div id="h-w2" style="color: var(--ink)">COMFORT.</div>
+      <div id="h-w3" style="color: var(--teal)">ENERGY.</div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+      let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+      // facade bays: deep recessed windows; sun from the upper left casts the reveal shadows down and to the right
+      const bays = document.getElementById("h-bays"), therm = document.getElementById("h-therm");
+      for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+        const x = c * 400, y = r * 350;
+        el("rect", { x, y, width: 400, height: 350, fill: "none", stroke: "#5f564b", "stroke-width": 3, "stroke-opacity": 0.5 }, bays);
+        const wx = x + 110, wy = y + 85;
+        el("rect", { x: wx, y: wy, width: 180, height: 180, fill: "url(#h-glassg)" }, bays);
+        el("polygon", { points: `${wx},${wy} ${wx + 180},${wy} ${wx + 180},${wy + 180} ${wx + 150},${wy + 150} ${wx + 150},${wy + 30} ${wx + 30},${wy + 30}`, fill: "#1b1712", opacity: 0.55 }, bays);
+        el("rect", { x: wx - 12, y: wy + 180, width: 204, height: 14, fill: "#f3e2c1" }, bays);
+        el("path", { d: `M${wx + 40} ${wy + 150} L${wx + 95} ${wy + 40} L${wx + 120} ${wy + 40} L${wx + 62} ${wy + 150}Z`, fill: "#ffffff", opacity: 0.12 }, bays);
+        if (c + r < 5) el("rect", { class: "h-t", x: x - 60, y: y - 60, width: 520, height: 470, fill: "url(#h-hot)", opacity: 0 }, therm);
+      }
+      // heat shimmer rising off the sunlit panels
+      const fp = document.getElementById("h-fparts");
+      for (let i = 0; i < 40; i++) el("circle", { class: "h-fp", cx: 60 + rnd() * 1500, cy: 260 + rnd() * 760, r: 3 + rnd() * 5, fill: "#ffc58a", opacity: 0 }, fp);
+      // heat particles entering the cutaway: through the roof and through the west wall
+      const cp = document.getElementById("h-cparts");
+      for (let i = 0; i < 30; i++) {
+        const roof = i % 3 !== 0;
+        const x = roof ? 640 + rnd() * 640 : 380 + rnd() * 60, y = roof ? 180 + rnd() * 60 : 470 + rnd() * 380;
+        el("circle", { class: "h-p", cx: x, cy: y, r: 6 + rnd() * 4, "data-roof": roof ? 1 : 0, opacity: 0 }, cp);
+      }
+
+      const tl = gsap.timeline({ paused: true });
+      // 0 - 1: the line, then a smash cut to the facade
+      gsap.set(["#h-fac", "#h-cut", "#h-words div"], { opacity: 0 });
+      tl.fromTo("#h-line", { scaleX: 0 }, { scaleX: 1, duration: 0.7, ease: "power2.inOut" }, 0.25);
+      tl.set("#h-line", { opacity: 0 }, 1.0);
+      tl.set("#h-fac", { opacity: 1 }, 1.0);
+      tl.fromTo("#h-flash", { opacity: 0.55 }, { opacity: 0, duration: 0.35, ease: "power2.out", immediateRender: false }, 1.0);
+      tl.fromTo("#h-fac-in", { rotationY: -24, scale: 1.0, transformOrigin: "50% 50%" }, { rotationY: -16, scale: 1.08, duration: 2.0, ease: "none" }, 1.0);
+      // the surface heats
+      tl.to(".h-t", { opacity: 1, duration: 0.9, stagger: 0.06, ease: "power1.out" }, 1.7);
+      gsap.utils.toArray(".h-fp").forEach((p, i) => {
+        const t = 1.9 + (i % 10) * 0.12 + Math.floor(i / 10) * 0.3;
+        tl.fromTo(p, { opacity: 0, y: 0 }, { opacity: 0.85, y: -50, duration: 0.5, ease: "none" }, t);
+        tl.to(p, { opacity: 0, y: -110, duration: 0.6, ease: "none" }, t + 0.5);
+      });
+      // 3 - 5: push through a window into the building
+      tl.to("#h-fac-in", { rotationY: 0, scale: 5.2, transformOrigin: "48% 47%", duration: 1.6, ease: "power3.in" }, 3.0);
+      tl.to("#h-fac", { opacity: 0, duration: 0.35, ease: "power1.in" }, 4.3);
+      tl.set("#h-cut", { opacity: 1 }, 4.3);
+      tl.fromTo("#h-cut", { scale: 2.2, transformOrigin: "52% 55%" }, { scale: 1.25, duration: 1.1, ease: "power3.out" }, 4.3);
+      tl.fromTo("#h-beam", { opacity: 0 }, { opacity: 1, duration: 0.8 }, 4.6);
+      tl.fromTo(".h-room", { opacity: 0 }, { opacity: 1, duration: 2.2, stagger: 0.25, ease: "power1.in" }, 4.8);
+      // heat travels in; the last wave is caught mid-flight by the freeze at 7.0
+      gsap.utils.toArray(".h-p").forEach((p, i) => {
+        const roof = p.getAttribute("data-roof") === "1";
+        const t = 4.6 + (i % 10) * 0.2;
+        const late = t + 0.9 > 7.0;
+        const to = roof ? { y: 300 + (i % 4) * 20 } : { x: 260 + (i % 3) * 30 };
+        tl.fromTo(p, { opacity: 0, x: 0, y: 0 }, { opacity: 1, duration: 0.15 }, t);
+        tl.to(p, { ...to, duration: late ? 7.0 - t : 0.9, ease: "none" }, t);
+        if (!late) tl.to(p, { opacity: 0, duration: 0.2 }, t + 0.9);
+      });
+      tl.to(".h-p", { opacity: 0, duration: 0.3 }, 7.35);
+      // 7.3: pull back to the whole building, then the three words on the beat
+      tl.to("#h-cut", { scale: 0.74, x: -330, y: 30, duration: 1.1, ease: "power2.inOut" }, 7.3);
+      ["#h-w1", "#h-w2", "#h-w3"].forEach((w, i) => {
+        tl.fromTo(w, { opacity: 0, scale: 1.3, transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, duration: 0.25, ease: "expo.out" }, 8.6 + i * 0.75);
+      });
+      // hand-off: push forward and clear
+      tl.to(["#h-cut", "#h-words"], { opacity: 0, scale: 1.08, duration: 0.4, ease: "power2.in" }, 11.85);
+      window.__timelines["hook"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,155 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: var(--navy); }
+    #s-bg { position: absolute; inset: 0; opacity: 0; }
+    #s-strip { position: absolute; left: 0; top: 0; width: 5280px; height: 1080px; }
+    #s-strip > img { position: absolute; top: 0; width: 1920px; height: 1080px; }
+    .s-fade { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 240px); mask-image: linear-gradient(to right, transparent 0, #000 240px); }
+    .s-x { position: absolute; top: 0; width: 1920px; height: 1080px; }
+    .s-cut { position: absolute; inset: 0; }
+    .s-hum { fill: #dff7f4; }
+    .s-air { fill: none; stroke: var(--teal); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 24 16; }
+    .s-sec { fill: rgba(10, 22, 40, 0.78); stroke: #c9d4df; stroke-width: 3; }
+    .s-ins { fill: url(#s-hatch); stroke: #c9d4df; stroke-width: 2; }
+    #s-card { position: absolute; left: 96px; top: 86px; width: 820px; height: 250px; padding: 26px 30px; background: rgba(10, 22, 40, 0.86); border-left: 4px solid var(--orange); }
+    #s-card .kicker { font-size: 28px; }
+    .s-name { position: absolute; left: 30px; font-family: var(--font-display); font-weight: 800; font-size: 44px; color: var(--ink); white-space: nowrap; }
+    #s-note { position: absolute; left: 96px; bottom: 60px; font-size: 28px; color: #ffffff; background: rgba(10,22,40,0.8); padding: 10px 16px; }
+    .s-facts { position: absolute; top: 480px; width: 560px; display: flex; justify-content: center; gap: 10px; }
+    .s-facts span { font-family: var(--font-display); font-weight: 700; font-size: 28px; color: var(--ink); padding: 6px 12px; border: 2px solid var(--teal); background: rgba(46,196,182,0.14); white-space: nowrap; }
+    #s-links { position: absolute; inset: 0; width: 1920px; height: 1080px; }
+    #s-links path { fill: none; stroke: var(--teal); stroke-width: 3; }
+    #s-ui { position: absolute; left: 640px; top: 620px; width: 640px; height: 400px; border-radius: 8px; overflow: hidden; border: 2px solid var(--teal);
+      box-shadow: 0 30px 80px rgba(0,0,0,0.55); background: #f7f3eb; }
+    #s-ui img { display: block; width: 640px; height: 400px; }
+    #s-chip { position: absolute; left: 640px; top: 566px; display: flex; align-items: center; gap: 12px; font-family: var(--font-display); font-weight: 800; font-size: 32px; color: var(--ink); }
+    #s-illus { position: absolute; right: 96px; top: 24px; font-size: 26px; color: #c9d4df; }
+  </style>
+  <div id="root" data-composition-id="cases" data-width="1920" data-height="1080">
+    <div id="s-bg" class="ground"></div>
+    <div id="s-strip">
+      <img src="assets/env/tropical.svg" alt="A tropical apartment block in South Asia, drawn" style="left: 0" />
+      <img class="s-fade" src="assets/env/arid.svg" alt="A desert building in the Middle East, drawn" style="left: 1680px" />
+      <img class="s-fade" src="assets/env/temperate.svg" alt="A European terrace house, drawn" style="left: 3360px" />
+
+      <svg width="0" height="0" aria-hidden="true"><defs>
+        <pattern id="s-hatch" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="10" stroke="#c9d4df" stroke-width="3" /></pattern>
+        <linearGradient id="s-hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5a24" stop-opacity="0.9" /><stop offset="1" stop-color="#ff9a4d" stop-opacity="0.4" /></linearGradient>
+      </defs></svg>
+
+      <!-- tropical cutaway: humidity and airflow -->
+      <div class="s-x" style="left: 0">
+        <svg class="s-cut" id="s-c1" viewBox="0 0 1920 1080" aria-hidden="true">
+          <rect class="s-sec" x="660" y="484" width="600" height="416" />
+          <g stroke="#c9d4df" stroke-width="3">
+            <line x1="660" y1="567" x2="1260" y2="567" /><line x1="660" y1="650" x2="1260" y2="650" /><line x1="660" y1="733" x2="1260" y2="733" /><line x1="660" y1="816" x2="1260" y2="816" />
+          </g>
+          <g id="s-humid"></g>
+          <path class="s-air" d="M560 610 C 760 590, 900 630, 1100 610 S 1300 600, 1400 610" />
+          <path class="s-air" d="M560 780 C 760 760, 900 800, 1100 780 S 1300 770, 1400 780" />
+        </svg>
+      </div>
+      <!-- arid cutaway: roof heat gain, shading -->
+      <div class="s-x" style="left: 1680px">
+        <svg class="s-cut" id="s-c2" viewBox="0 0 1920 1080" aria-hidden="true">
+          <rect class="s-sec" x="620" y="484" width="680" height="416" />
+          <line x1="620" y1="690" x2="1300" y2="690" stroke="#c9d4df" stroke-width="3" />
+          <rect id="s-hottop" x="623" y="486" width="674" height="202" fill="url(#s-hot)" />
+          <rect id="s-roofspread" x="610" y="458" width="700" height="28" fill="#ff5a24" />
+          <g stroke="#ffb15e" stroke-width="8" stroke-linecap="round" id="s-sun2"><line x1="960" y1="200" x2="760" y2="450" /><line x1="960" y1="200" x2="960" y2="450" /><line x1="960" y1="200" x2="1160" y2="450" /></g>
+          <g id="s-shade" fill="none" stroke="#2ec4b6" stroke-width="8" stroke-dasharray="16 10">
+            <path d="M650 560 L780 530 L780 548" /><path d="M900 560 L1030 530 L1030 548" /><path d="M1150 560 L1280 530 L1280 548" />
+          </g>
+        </svg>
+      </div>
+      <!-- temperate cutaway: seasonal overheating, insulation -->
+      <div class="s-x" style="left: 3360px">
+        <svg class="s-cut" id="s-c3" viewBox="0 0 1920 1080" aria-hidden="true">
+          <polygon class="s-sec" points="660,600 960,474 1260,600" />
+          <rect class="s-sec" x="660" y="600" width="600" height="300" />
+          <line x1="660" y1="750" x2="1260" y2="750" stroke="#c9d4df" stroke-width="3" />
+          <polygon id="s-attic" points="676,598 960,482 1244,598" fill="url(#s-hot)" />
+          <rect id="s-top" x="663" y="602" width="594" height="146" fill="url(#s-hot)" opacity="0.6" />
+          <polygon class="s-ins" points="640,604 960,466 1280,604 1250,604 960,488 670,604" />
+          <rect class="s-ins" x="640" y="600" width="20" height="300" /><rect class="s-ins" x="1260" y="600" width="20" height="300" />
+        </svg>
+        <div id="s-sweep" style="position:absolute;left:0;top:0;width:3840px;height:1080px;background:linear-gradient(to right, rgba(150,190,235,0) 0%, rgba(150,190,235,0.3) 35%, rgba(255,196,120,0.45) 65%, rgba(255,196,120,0) 100%)"></div>
+      </div>
+    </div>
+
+    <div id="s-card">
+      <div class="kicker">Three hypothetical buildings</div>
+      <div class="s-name" id="s-n1" style="top: 70px">A tropical home · South Asia</div>
+      <div class="s-name" id="s-n2" style="top: 126px">A desert building · Middle East</div>
+      <div class="s-name" id="s-n3" style="top: 182px">A temperate residence · Europe</div>
+    </div>
+    <div id="s-note">Illustrative scenarios: factors to investigate, not measured results.</div>
+    <div id="s-illus" data-layout-ignore>Illustrative scenarios · not measured results</div>
+
+    <div class="s-facts" id="s-f1" style="left: 69px"><span>Humidity</span><span>Airflow</span></div>
+    <div class="s-facts" id="s-f2" style="left: 680px"><span>Roof heat gain</span><span>Shading</span></div>
+    <div class="s-facts" id="s-f3" style="left: 1291px"><span>Seasonal overheating</span><span>Insulation</span></div>
+
+    <svg id="s-links" viewBox="0 0 1920 1080" aria-hidden="true">
+      <path d="M349 532 C 349 590, 600 600, 700 618" pathLength="1" />
+      <path d="M960 532 L960 560" pathLength="1" />
+      <path d="M1571 532 C 1571 590, 1320 600, 1220 618" pathLength="1" />
+    </svg>
+    <div id="s-chip">
+      <svg width="40" height="40" viewBox="0 0 26 26" aria-hidden="true"><rect x="1" y="1" width="24" height="24" fill="none" stroke="#f4f7fa" stroke-width="1.4" /><path d="M13 5C13 5 7.5 12 7.5 15.5a5.5 5.5 0 0 0 11 0C18.5 12 13 5 13 5Z" fill="#ff8a3d" /></svg>
+      Tensor-Struct analysis
+    </div>
+    <div id="s-ui"><img src="assets/film/scr-work.png" alt="The Tensor-Struct analysis dashboard" /></div>
+  </div>
+  <script>
+    (function () {
+      const NS = "http://www.w3.org/2000/svg";
+      let seed = 5; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      const hum = document.getElementById("s-humid");
+      for (let i = 0; i < 46; i++) { const c = document.createElementNS(NS, "circle"); c.setAttribute("class", "s-hum"); c.setAttribute("cx", 680 + rnd() * 560); c.setAttribute("cy", 500 + rnd() * 390); c.setAttribute("r", 4 + rnd() * 5); c.setAttribute("opacity", 0); hum.appendChild(c); }
+
+      // timed to the voice: "Consider three hypothetical buildings:" 0.3-2.2, "a tropical home" 2.3, "a desert building" 3.3,
+      // "and a temperate residence" 4.5, "Each presents ... to investigate" 5.8-8.4, "from humidity and airflow" 8.5,
+      // "to roof heat gain, shading" 9.9, "and seasonal overheating" 11.3
+      const tl = gsap.timeline({ paused: true });
+      gsap.set([".s-cut", "#s-sweep", "#s-card", ".s-name", "#s-note", "#s-illus", ".s-facts span", "#s-links", "#s-chip", "#s-ui"], { opacity: 0 });
+      tl.fromTo("#s-strip", { x: 0, y: 0, scale: 1.08, transformOrigin: "0 0" }, { scale: 1.0, x: 0, duration: 2.2, ease: "power2.out" }, 0);
+      tl.to(["#s-card", "#s-note"], { opacity: 1, duration: 0.4 }, 0.3);
+      // the tour, building by building as each is named
+      tl.fromTo("#s-n1", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 2.3);
+      tl.to("#s-n1", { opacity: 0.45, duration: 0.2 }, 3.3);
+      tl.to("#s-strip", { x: -1680, duration: 0.6, ease: "power3.inOut" }, 2.85);
+      tl.fromTo("#s-n2", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 3.35);
+      tl.to("#s-n2", { opacity: 0.45, duration: 0.2 }, 4.45);
+      tl.to("#s-strip", { x: -3360, duration: 0.6, ease: "power3.inOut" }, 4.0);
+      tl.fromTo("#s-n3", { opacity: 0, x: -16 }, { opacity: 1, x: 0, duration: 0.35, ease: "power3.out" }, 4.5);
+      // "Each presents a different set of factors": pull back to all three
+      tl.to(["#s-card", "#s-note"], { opacity: 0, duration: 0.3 }, 5.85);
+      tl.to("#s-bg", { opacity: 1, duration: 0.6 }, 5.9);
+      tl.to("#s-strip", { x: 0, y: 70, scale: 1920 / 5280, duration: 1.2, ease: "power3.inOut" }, 5.9);
+      tl.to("#s-illus", { opacity: 1, duration: 0.4 }, 6.8);
+      // each building opens as its factors are spoken
+      const open = (id, t) => tl.fromTo(id, { opacity: 0, clipPath: "circle(0px at 960px 690px)" }, { opacity: 1, clipPath: "circle(560px at 960px 690px)", duration: 0.6, ease: "power2.out" }, t);
+      open("#s-c1", 8.5);
+      tl.to(".s-hum", { opacity: 0.9, duration: 0.5, stagger: 0.01 }, 8.6);
+      tl.fromTo(".s-hum", { y: 0 }, { y: -30, duration: 3.5, ease: "sine.inOut" }, 8.6);
+      tl.fromTo("#s-c1 .s-air", { strokeDashoffset: 0 }, { strokeDashoffset: -400, duration: 4.6, ease: "none" }, 8.6);
+      tl.fromTo("#s-f1 span", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.5, ease: "power3.out" }, 8.55);
+      open("#s-c2", 9.85);
+      tl.fromTo("#s-sun2 line", { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.08 }, 9.9);
+      tl.fromTo("#s-roofspread", { scaleX: 0, transformOrigin: "50% 50%" }, { scaleX: 1, duration: 0.8, ease: "power2.out" }, 10.0);
+      tl.fromTo("#s-hottop", { opacity: 0 }, { opacity: 1, duration: 0.8 }, 10.2);
+      tl.fromTo("#s-shade path", { opacity: 0 }, { opacity: 1, duration: 0.25, stagger: 0.1 }, 10.6);
+      tl.fromTo("#s-f2 span", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.7, ease: "power3.out" }, 9.9);
+      tl.fromTo("#s-sweep", { opacity: 1, x: -3840 }, { opacity: 1, x: 1920, duration: 2.2, ease: "sine.inOut", immediateRender: false }, 11.0);
+      open("#s-c3", 11.3);
+      tl.fromTo("#s-f3 span", { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.45, ease: "power3.out" }, 11.3);
+      // all three connect to one analysis
+      tl.to("#s-links", { opacity: 1, duration: 0.1 }, 11.75);
+      tl.fromTo("#s-links path", { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.5, stagger: 0.08, ease: "sine.inOut" }, 11.75);
+      tl.fromTo("#s-ui", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: 0.45, ease: "power3.out" }, 11.85);
+      tl.fromTo("#s-chip", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 11.85);
+      window.__timelines["cases"] = tl;
+    })();
+  </script>
+</template>
